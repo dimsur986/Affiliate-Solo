@@ -36,7 +36,6 @@
 
     <!-- TAB 1: HARI INI -->
     <section id="tab-home" class="space-y-4">
-      <!-- Target Card -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Target Upload</span>
@@ -80,7 +79,7 @@
       <div id="alert-idle" class="hidden bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
         <div>
           <h3 id="alert-idle-title" class="text-sm font-bold text-slate-800">Produk Nganggur</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Punya stok footage tapi &gt; 7 hari belum diproses</p>
+          <p class="text-xs text-slate-500 mt-0.5">Punya stok footage tapi lebih dari 7 hari belum diproses</p>
         </div>
         <button onclick="switchTab('products')" class="shrink-0 px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg">Lihat</button>
       </div>
@@ -161,13 +160,14 @@
     </div>
   </nav>
 
-  <!-- Modal Tambah Produk -->
+  <!-- Modal Tambah / Edit Produk -->
   <div id="modal-product" class="fixed inset-0 z-50 hidden bg-black/40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold">Tambah Produk</h3>
+        <h3 id="modal-product-title" class="text-sm font-bold">Tambah Produk</h3>
         <button onclick="closeModal('modal-product')" class="text-slate-400 text-lg">×</button>
       </div>
+      <input id="p-id" type="hidden" />
       <input id="p-name" type="text" placeholder="Nama produk" class="w-full px-3 py-2 text-sm border rounded-lg" />
       <div class="grid grid-cols-2 gap-2">
         <select id="p-status" class="px-3 py-2 text-sm border rounded-lg">
@@ -189,20 +189,24 @@
     </div>
   </div>
 
-  <!-- Modal Tambah Konten -->
+  <!-- Modal Tambah / Edit Konten -->
   <div id="modal-content" class="fixed inset-0 z-50 hidden bg-black/40 flex items-end sm:items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold">Tambah Video ke Pipeline</h3>
+        <h3 id="modal-content-title" class="text-sm font-bold">Tambah Video ke Pipeline</h3>
         <button onclick="closeModal('modal-content')" class="text-slate-400 text-lg">×</button>
       </div>
+      <input id="c-id" type="hidden" />
       <select id="c-product" class="w-full px-3 py-2 text-sm border rounded-lg"></select>
       <input id="c-hook" type="text" placeholder="Judul / Hook video" class="w-full px-3 py-2 text-sm border rounded-lg" />
-      <select id="c-stage" class="w-full px-3 py-2 text-sm border rounded-lg">
-        <option value="Shooting">Shooting</option>
-        <option value="Editing">Editing</option>
-        <option value="Ready">Siap Upload (Langsung ke Antrean)</option>
-      </select>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="c-stage" class="px-3 py-2 text-sm border rounded-lg">
+          <option value="Shooting">Shooting</option>
+          <option value="Editing">Editing</option>
+          <option value="Ready">Siap Upload</option>
+        </select>
+        <input id="c-due" type="date" class="px-3 py-2 text-sm border rounded-lg" />
+      </div>
       <input id="c-drive" type="url" placeholder="Link video Google Drive (opsional)" class="w-full px-3 py-2 text-sm border rounded-lg" />
       <button onclick="saveContent()" class="w-full py-2.5 bg-emerald-800 text-white text-sm font-semibold rounded-lg">Simpan Konten</button>
     </div>
@@ -213,7 +217,7 @@
     // KONFIGURASI SUPABASE
     // =====================================================
     const SUPABASE_URL = 'https://faeefdokyyfbhwsjkuqz.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_bq8gtZ_Z4cB0mRYxtz480A_WwwG_BJy';
+    const SUPABASE_PUBLISHABLE_KEY = 'TEMPEL_PUBLISHABLE_KEY_LENGKAP_ANDA_DI_SINI';
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -234,11 +238,21 @@
 
     const todayStr = () => new Date().toISOString().slice(0, 10);
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2000);
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
     function showBanner(msg) {
@@ -255,7 +269,7 @@
 
     async function loadAllData() {
       if (SUPABASE_PUBLISHABLE_KEY.includes('TEMPEL_PUBLISHABLE_KEY')) {
-        showBanner('⚠️ Tempel dulu Publishable key lengkap Anda di variabel SUPABASE_PUBLISHABLE_KEY pada index.html.');
+        showBanner('Tempel dulu Publishable key lengkap Anda di variabel SUPABASE_PUBLISHABLE_KEY pada index.html.');
         return;
       }
       showBanner('');
@@ -310,7 +324,6 @@
       document.getElementById('stat-shooting').textContent = shootingCount;
       document.getElementById('stat-editing').textContent = todayEditing.length;
 
-      // Radar Winning
       const lowWinning = state.products.filter(p => p.status === 'Winning' && p.raw_footage_count <= 1);
       const winEl = document.getElementById('alert-winning');
       if (lowWinning.length > 0) {
@@ -320,7 +333,6 @@
         winEl.classList.add('hidden');
       }
 
-      // Produk Nganggur (> 7 hari)
       const idle = state.products.filter(p => {
         if (p.raw_footage_count <= 0) return false;
         const diffDays = (new Date(today) - new Date(p.last_activity_date)) / 86400000;
@@ -334,7 +346,6 @@
         idleEl.classList.add('hidden');
       }
 
-      // PR Tertunggak
       const overBox = document.getElementById('overdue-box');
       if (overdueItems.length > 0) {
         overBox.classList.remove('hidden');
@@ -348,8 +359,8 @@
         listEl.innerHTML = `<div class="p-4 text-center rounded-xl border border-dashed border-slate-200 text-slate-400">Belum ada jadwal editing untuk hari ini.</div>`;
       } else {
         listEl.innerHTML = todayEditing.map(item => `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-            <span class="font-medium text-slate-800 truncate pr-2">${item.title_hook}</span>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(item.title_hook)}</span>
             <button onclick="updateStage('${item.id}', 'Ready', '${item.product_id}')" class="shrink-0 px-2 py-1 bg-emerald-800 text-white rounded-md text-[11px] font-semibold">Selesai</button>
           </div>
         `).join('');
@@ -366,22 +377,24 @@
       el.innerHTML = list.map(p => `
         <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="text-sm font-bold text-slate-900">${p.name}</div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(p.name)}</div>
               <div class="flex gap-1.5 mt-1">
-                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-800">${p.status}</span>
-                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-600">${p.edit_level}</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-800">${escapeHtml(p.status)}</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-600">${escapeHtml(p.edit_level)}</span>
               </div>
             </div>
-            <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+            <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1 shrink-0">
               <button onclick="changeRaw('${p.id}', ${Math.max(0, p.raw_footage_count - 1)})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">-</button>
               <span class="w-6 text-center text-xs font-bold">${p.raw_footage_count}</span>
               <button onclick="changeRaw('${p.id}', ${p.raw_footage_count + 1})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">+</button>
             </div>
           </div>
-          <div class="flex gap-2 mt-3 pt-2.5 border-t border-slate-100">
-            <button onclick="copyText(${JSON.stringify(p.affiliate_link || '')}, 'Link disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">🔗 Link</button>
-            <button onclick="copyText(${JSON.stringify(p.caption_template || '')}, 'Caption disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">📋 Cap</button>
+          <div class="flex gap-1.5 mt-3 pt-2.5 border-t border-slate-100">
+            <button onclick="copyText(${JSON.stringify(p.affiliate_link || '')}, 'Link disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Link</button>
+            <button onclick="copyText(${JSON.stringify(p.caption_template || '')}, 'Caption disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Cap</button>
+            <button onclick="openProductModal('${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
+            <button onclick="deleteProduct('${p.id}', ${JSON.stringify(p.name)})" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
           </div>
         </div>
       `).join('');
@@ -392,29 +405,29 @@
       const shoot = state.contents.filter(c => c.stage === 'Shooting');
       const edit = state.contents.filter(c => c.stage === 'Editing');
 
+      const renderItem = (c, nextStage, nextLabel) => `
+        <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.title_hook)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(prodMap[c.product_id] || '-')} · Due: ${escapeHtml(c.due_date)}</div>
+            </div>
+            <button onclick="updateStage('${c.id}', '${nextStage}', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">${nextLabel}</button>
+          </div>
+          <div class="flex gap-1.5 pt-1.5 border-t border-slate-100">
+            <button onclick="openContentModal('${c.id}')" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
+            <button onclick="deleteContent('${c.id}', ${JSON.stringify(c.title_hook)})" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
+          </div>
+        </div>
+      `;
+
       document.getElementById('shooting-list').innerHTML = shoot.length === 0
         ? `<div class="p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-400 text-center">Tidak ada jadwal shooting.</div>`
-        : shoot.map(c => `
-          <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-slate-800 truncate">${c.title_hook}</div>
-              <div class="text-[11px] text-slate-500">${prodMap[c.product_id] || '-'}</div>
-            </div>
-            <button onclick="updateStage('${c.id}', 'Editing', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">Selesai Take</button>
-          </div>
-        `).join('');
+        : shoot.map(c => renderItem(c, 'Editing', 'Selesai Take')).join('');
 
       document.getElementById('editing-list').innerHTML = edit.length === 0
         ? `<div class="p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-400 text-center">Tidak ada tugas editing.</div>`
-        : edit.map(c => `
-          <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-slate-800 truncate">${c.title_hook}</div>
-              <div class="text-[11px] text-slate-500">${prodMap[c.product_id] || '-'} · Due: ${c.due_date}</div>
-            </div>
-            <button onclick="updateStage('${c.id}', 'Ready', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">Siap Upload</button>
-          </div>
-        `).join('');
+        : edit.map(c => renderItem(c, 'Ready', 'Siap Upload')).join('');
     }
 
     function renderQueue() {
@@ -437,21 +450,25 @@
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-sm font-bold text-slate-900 truncate">${c.title_hook}</div>
-                <div class="text-xs text-slate-500">${prod.name || '-'}</div>
+                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(c.title_hook)}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(prod.name || '-')}</div>
               </div>
-              <div class="flex gap-1.5 shrink-0">
+              <div class="flex gap-1 shrink-0">
                 <button onclick="copyText(${JSON.stringify(prod.affiliate_link || '')}, 'Link disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Link</button>
                 <button onclick="copyText(${JSON.stringify(prod.caption_template || '')}, 'Caption disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Cap</button>
               </div>
             </div>
             <div class="grid grid-cols-4 gap-1.5">${postChips}</div>
+            <div class="flex gap-1.5 pt-2 border-t border-slate-100">
+              <button onclick="openContentModal('${c.id}')" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit Konten</button>
+              <button onclick="deleteContent('${c.id}', ${JSON.stringify(c.title_hook)})" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
-    // Actions
+    // Actions - Target & Pipeline
     async function promptEditTarget() {
       const val = prompt('Masukkan target upload harian baru:', state.targetUpload);
       const num = parseInt(val, 10);
@@ -504,40 +521,100 @@
       loadAllData();
     }
 
+    // Actions - CRUD Produk
+    function openProductModal(id = null) {
+      const prod = id ? state.products.find(p => p.id === id) : null;
+      document.getElementById('modal-product-title').textContent = prod ? 'Edit Produk' : 'Tambah Produk';
+      document.getElementById('p-id').value = prod ? prod.id : '';
+      document.getElementById('p-name').value = prod ? prod.name : '';
+      document.getElementById('p-status').value = prod ? prod.status : 'Aktif';
+      document.getElementById('p-edit').value = prod ? prod.edit_level : 'Standar';
+      document.getElementById('p-link').value = prod ? (prod.affiliate_link || '') : '';
+      document.getElementById('p-cap').value = prod ? (prod.caption_template || '') : '';
+      document.getElementById('p-raw').value = prod ? prod.raw_footage_count : 0;
+      document.getElementById('modal-product').classList.remove('hidden');
+    }
+
     async function saveProduct() {
+      const id = document.getElementById('p-id').value;
       const name = document.getElementById('p-name').value.trim();
       if (!name) return showToast('Nama produk wajib diisi');
-      const { error } = await db.from('products').insert({
+
+      const payload = {
         name,
         status: document.getElementById('p-status').value,
         edit_level: document.getElementById('p-edit').value,
         affiliate_link: document.getElementById('p-link').value.trim(),
         caption_template: document.getElementById('p-cap').value.trim(),
-        raw_footage_count: parseInt(document.getElementById('p-raw').value, 10) || 0,
+        raw_footage_count: Math.max(0, parseInt(document.getElementById('p-raw').value, 10) || 0),
         last_activity_date: todayStr()
-      });
-      if (error) return showToast('Gagal: ' + error.message);
+      };
+
+      const res = id
+        ? await db.from('products').update(payload).eq('id', id)
+        : await db.from('products').insert(payload);
+
+      if (res.error) return showToast('Gagal: ' + res.error.message);
       closeModal('modal-product');
-      document.getElementById('p-name').value = '';
-      showToast('Produk ditambahkan');
+      showToast(id ? 'Produk diperbarui' : 'Produk ditambahkan');
       loadAllData();
     }
 
+    async function deleteProduct(id, name) {
+      if (!confirm(`Hapus produk "${name}"? Semua konten & antrean terkait juga akan terhapus.`)) return;
+      const { error } = await db.from('products').delete().eq('id', id);
+      if (error) return showToast('Gagal hapus: ' + error.message);
+      showToast('Produk dihapus');
+      loadAllData();
+    }
+
+    // Actions - CRUD Konten
+    function openContentModal(id = null) {
+      if (state.products.length === 0) return showToast('Tambahkan produk dulu di Bank Produk');
+      const item = id ? state.contents.find(c => c.id === id) : null;
+      const sel = document.getElementById('c-product');
+      sel.innerHTML = state.products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+      document.getElementById('modal-content-title').textContent = item ? 'Edit Konten' : 'Tambah Video ke Pipeline';
+      document.getElementById('c-id').value = item ? item.id : '';
+      sel.value = item ? item.product_id : state.products[0].id;
+      document.getElementById('c-hook').value = item ? item.title_hook : '';
+      document.getElementById('c-stage').value = item ? item.stage : 'Shooting';
+      document.getElementById('c-due').value = item ? item.due_date : todayStr();
+      document.getElementById('c-drive').value = item ? (item.final_drive_url || '') : '';
+      document.getElementById('modal-content').classList.remove('hidden');
+    }
+
     async function saveContent() {
+      const id = document.getElementById('c-id').value;
       const product_id = document.getElementById('c-product').value;
       const title_hook = document.getElementById('c-hook').value.trim();
       if (!product_id || !title_hook) return showToast('Produk dan judul wajib diisi');
-      const { error } = await db.from('content_items').insert({
+
+      const payload = {
         product_id,
         title_hook,
         stage: document.getElementById('c-stage').value,
-        final_drive_url: document.getElementById('c-drive').value.trim(),
-        due_date: todayStr()
-      });
-      if (error) return showToast('Gagal: ' + error.message);
+        due_date: document.getElementById('c-due').value || todayStr(),
+        final_drive_url: document.getElementById('c-drive').value.trim()
+      };
+
+      const res = id
+        ? await db.from('content_items').update(payload).eq('id', id)
+        : await db.from('content_items').insert(payload);
+
+      if (res.error) return showToast('Gagal: ' + res.error.message);
+      await db.from('products').update({ last_activity_date: todayStr() }).eq('id', product_id);
       closeModal('modal-content');
-      document.getElementById('c-hook').value = '';
-      showToast('Konten ditambahkan');
+      showToast(id ? 'Konten diperbarui' : 'Konten ditambahkan');
+      loadAllData();
+    }
+
+    async function deleteContent(id, title) {
+      if (!confirm(`Hapus konten "${title}" beserta status antrean platformnya?`)) return;
+      const { error } = await db.from('content_items').delete().eq('id', id);
+      if (error) return showToast('Gagal hapus: ' + error.message);
+      showToast('Konten dihapus');
       loadAllData();
     }
 
@@ -563,13 +640,6 @@
       renderProducts();
     }
 
-    function openProductModal() { document.getElementById('modal-product').classList.remove('hidden'); }
-    function openContentModal() {
-      const sel = document.getElementById('c-product');
-      if (state.products.length === 0) return showToast('Tambahkan produk dulu di Bank Produk');
-      sel.innerHTML = state.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-      document.getElementById('modal-content').classList.remove('hidden');
-    }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     function copyText(text, msg) {
