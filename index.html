@@ -107,10 +107,11 @@
         <button onclick="openProductModal()" class="px-3 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">+ Tambah</button>
       </div>
       <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-        <button onclick="setProductFilter('ALL')" data-filter="ALL" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-emerald-800 text-white">Semua</button>
-        <button onclick="setProductFilter('Winning')" data-filter="Winning" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Winning</button>
-        <button onclick="setProductFilter('Potensial')" data-filter="Potensial" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Potensial</button>
-        <button onclick="setProductFilter('Aktif')" data-filter="Aktif" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Aktif</button>
+        <button onclick="setProductFilter('ALL')" data-filter="ALL" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-emerald-800 text-white">Semua</button>
+        <button onclick="setProductFilter('Winning')" data-filter="Winning" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Winning</button>
+        <button onclick="setProductFilter('Potensial')" data-filter="Potensial" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Potensial</button>
+        <button onclick="setProductFilter('Aktif')" data-filter="Aktif" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Aktif</button>
+        <button onclick="setProductFilter('Arsip')" data-filter="Arsip" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Arsip</button>
       </div>
       <div id="products-list" class="space-y-2.5"></div>
     </section>
@@ -212,6 +213,19 @@
     </div>
   </div>
 
+  <!-- Modal Konfirmasi Hapus -->
+  <div id="modal-delete" role="dialog" aria-modal="true" aria-labelledby="del-title" class="fixed inset-0 z-[60] hidden bg-black/40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-4 space-y-3">
+      <h3 id="del-title" class="text-sm font-bold"></h3>
+      <p id="del-text" class="text-xs text-slate-600 break-words"></p>
+      <p id="del-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2 break-words"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="del-cancel" class="py-2.5 text-sm font-semibold bg-slate-100 rounded-lg">Batal</button>
+        <button id="del-ok" class="py-2.5 text-sm font-semibold bg-rose-600 text-white rounded-lg disabled:opacity-50">Hapus</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =====================================================
     // KONFIGURASI SUPABASE
@@ -236,7 +250,21 @@
       productFilter: 'ALL'
     };
 
-    const todayStr = () => new Date().toISOString().slice(0, 10);
+    // Tanggal lokal perangkat (bukan UTC), agar "Hari Ini" benar sebelum jam 07.00 WIB
+    const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const todayStr = () => localDate(new Date());
+
+    const STATUS_MAP = {
+      winning: 'Winning', winner: 'Winning',
+      potensial: 'Potensial', potential: 'Potensial',
+      aktif: 'Aktif', active: 'Aktif',
+      arsip: 'Arsip', archive: 'Arsip', archived: 'Arsip'
+    };
+    // Status tak dikenal dibiarkan apa adanya supaya tidak diam-diam diubah
+    const normalizeStatus = (v) => {
+      const raw = String(v ?? '').trim();
+      return STATUS_MAP[raw.toLowerCase()] || raw || 'Aktif';
+    };
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -288,7 +316,7 @@
         return;
       }
 
-      state.products = prodRes.data || [];
+      state.products = (prodRes.data || []).map(p => ({ ...p, status: normalizeStatus(p.status) }));
       state.contents = contRes.data || [];
       state.posts = postRes.data || [];
       state.targetUpload = setRes.data ? setRes.data.target_upload : 20;
@@ -305,7 +333,7 @@
 
     function renderHome() {
       const today = todayStr();
-      const postedToday = state.posts.filter(p => p.status === 'Posted' && (p.posted_at || '').slice(0, 10) === today).length;
+      const postedToday = state.posts.filter(p => p.status === 'Posted' && p.posted_at && localDate(new Date(p.posted_at)) === today).length;
       const pct = Math.min(100, Math.round((postedToday / state.targetUpload) * 100));
       const remain = Math.max(0, state.targetUpload - postedToday);
 
@@ -361,7 +389,7 @@
         listEl.innerHTML = todayEditing.map(item => `
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
             <span class="font-medium text-slate-800 truncate">${escapeHtml(item.title_hook)}</span>
-            <button onclick="updateStage('${item.id}', 'Ready', '${item.product_id}')" class="shrink-0 px-2 py-1 bg-emerald-800 text-white rounded-md text-[11px] font-semibold">Selesai</button>
+            <button data-action="stage" data-id="${escapeHtml(item.id)}" data-value="Ready" data-product="${escapeHtml(item.product_id)}" class="shrink-0 px-2 py-1 bg-emerald-800 text-white rounded-md text-[11px] font-semibold">Selesai</button>
           </div>
         `).join('');
       }
@@ -370,8 +398,13 @@
     function renderProducts() {
       const list = state.products.filter(p => state.productFilter === 'ALL' || p.status === state.productFilter);
       const el = document.getElementById('products-list');
+      document.querySelectorAll('.prod-filter').forEach(btn => {
+        const f = btn.dataset.filter;
+        const n = f === 'ALL' ? state.products.length : state.products.filter(p => p.status === f).length;
+        btn.textContent = `${f === 'ALL' ? 'Semua' : f} (${n})`;
+      });
       if (list.length === 0) {
-        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada produk.</div>`;
+        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${state.products.length ? 'Tidak ada produk berstatus ' + escapeHtml(state.productFilter) + '.' : 'Belum ada produk.'}</div>`;
         return;
       }
       el.innerHTML = list.map(p => `
@@ -385,16 +418,16 @@
               </div>
             </div>
             <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1 shrink-0">
-              <button onclick="changeRaw('${p.id}', ${Math.max(0, p.raw_footage_count - 1)})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">-</button>
+              <button data-action="raw" data-id="${escapeHtml(p.id)}" data-value="${Math.max(0, Number(p.raw_footage_count) - 1)}" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">-</button>
               <span class="w-6 text-center text-xs font-bold">${p.raw_footage_count}</span>
-              <button onclick="changeRaw('${p.id}', ${p.raw_footage_count + 1})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">+</button>
+              <button data-action="raw" data-id="${escapeHtml(p.id)}" data-value="${Number(p.raw_footage_count) + 1}" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">+</button>
             </div>
           </div>
           <div class="flex gap-1.5 mt-3 pt-2.5 border-t border-slate-100">
-            <button onclick="copyText(${JSON.stringify(p.affiliate_link || '')}, 'Link disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Link</button>
-            <button onclick="copyText(${JSON.stringify(p.caption_template || '')}, 'Caption disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Cap</button>
-            <button onclick="openProductModal('${p.id}')" class="px-2.5 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
-            <button onclick="deleteProduct('${p.id}', ${JSON.stringify(p.name)})" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
+            <button data-action="copy-link" data-id="${escapeHtml(p.id)}" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Link</button>
+            <button data-action="copy-cap" data-id="${escapeHtml(p.id)}" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">Cap</button>
+            <button data-action="edit-product" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
+            <button data-action="del-product" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
           </div>
         </div>
       `).join('');
@@ -412,11 +445,11 @@
               <div class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(c.title_hook)}</div>
               <div class="text-[11px] text-slate-500">${escapeHtml(prodMap[c.product_id] || '-')} · Due: ${escapeHtml(c.due_date)}</div>
             </div>
-            <button onclick="updateStage('${c.id}', '${nextStage}', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">${nextLabel}</button>
+            <button data-action="stage" data-id="${escapeHtml(c.id)}" data-value="${nextStage}" data-product="${escapeHtml(c.product_id)}" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">${nextLabel}</button>
           </div>
           <div class="flex gap-1.5 pt-1.5 border-t border-slate-100">
-            <button onclick="openContentModal('${c.id}')" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
-            <button onclick="deleteContent('${c.id}', ${JSON.stringify(c.title_hook)})" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
+            <button data-action="edit-content" data-id="${escapeHtml(c.id)}" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit</button>
+            <button data-action="del-content" data-id="${escapeHtml(c.id)}" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
           </div>
         </div>
       `;
@@ -443,7 +476,7 @@
         const postChips = PLATFORMS.map(pl => {
           const post = state.posts.find(p => p.content_id === c.id && p.platform === pl.key);
           const isPosted = post && post.status === 'Posted';
-          return `<button onclick="togglePost('${c.id}', '${pl.key}', '${isPosted ? 'Queued' : 'Posted'}')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border ${isPosted ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200'}">${isPosted ? '✓ ' : ''}${pl.label}</button>`;
+          return `<button data-action="post" data-id="${escapeHtml(c.id)}" data-platform="${pl.key}" data-value="${isPosted ? 'Queued' : 'Posted'}" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border ${isPosted ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200'}">${isPosted ? '✓ ' : ''}${pl.label}</button>`;
         }).join('');
 
         return `
@@ -454,14 +487,14 @@
                 <div class="text-xs text-slate-500">${escapeHtml(prod.name || '-')}</div>
               </div>
               <div class="flex gap-1 shrink-0">
-                <button onclick="copyText(${JSON.stringify(prod.affiliate_link || '')}, 'Link disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Link</button>
-                <button onclick="copyText(${JSON.stringify(prod.caption_template || '')}, 'Caption disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Cap</button>
+                <button data-action="copy-link" data-id="${escapeHtml(prod.id)}" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Link</button>
+                <button data-action="copy-cap" data-id="${escapeHtml(prod.id)}" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Cap</button>
               </div>
             </div>
             <div class="grid grid-cols-4 gap-1.5">${postChips}</div>
             <div class="flex gap-1.5 pt-2 border-t border-slate-100">
-              <button onclick="openContentModal('${c.id}')" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit Konten</button>
-              <button onclick="deleteContent('${c.id}', ${JSON.stringify(c.title_hook)})" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
+              <button data-action="edit-content" data-id="${escapeHtml(c.id)}" class="flex-1 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">Edit Konten</button>
+              <button data-action="del-content" data-id="${escapeHtml(c.id)}" class="flex-1 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 rounded-lg border border-rose-200">Hapus</button>
             </div>
           </div>
         `;
@@ -560,12 +593,91 @@
       loadAllData();
     }
 
-    async function deleteProduct(id, name) {
-      if (!confirm(`Hapus produk "${name}"? Semua konten & antrean terkait juga akan terhapus.`)) return;
-      const { error } = await db.from('products').delete().eq('id', id);
-      if (error) return showToast('Gagal hapus: ' + error.message);
-      showToast('Produk dihapus');
-      loadAllData();
+    // Hapus baris dan pastikan benar-benar terhapus (RLS bisa menolak tanpa error)
+    async function removeRow(table, id) {
+      const { data, error } = await db.from(table).delete().eq('id', id).select('id');
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error(`Tidak ada baris terhapus di "${table}". Cek policy RLS SELECT & DELETE, atau tekan Sync (mungkin sudah terhapus).`);
+      }
+    }
+
+    async function removeWhere(table, column, values) {
+      if (!values.length) return;
+      const { error } = await db.from(table).delete().in(column, values);
+      if (error) throw error;
+    }
+
+    // Coba hapus induk dulu (cukup jika ON DELETE CASCADE aktif).
+    // Anak hanya dihapus manual bila database menolak karena foreign key (23503).
+    async function removeContent(id) {
+      try {
+        await removeRow('content_items', id);
+      } catch (e) {
+        if (e.code !== '23503') throw e;
+        await removeWhere('platform_posts', 'content_id', [id]);
+        await removeRow('content_items', id);
+      }
+    }
+
+    async function removeProduct(id) {
+      try {
+        await removeRow('products', id);
+      } catch (e) {
+        if (e.code !== '23503') throw e;
+        const { data, error } = await db.from('content_items').select('id').eq('product_id', id);
+        if (error) throw error;
+        const ids = (data || []).map(c => c.id);
+        await removeWhere('platform_posts', 'content_id', ids);
+        await removeWhere('content_items', 'product_id', [id]);
+        await removeRow('products', id);
+      }
+    }
+
+    let pendingDelete = null;
+    let deleting = false;
+
+    function askDelete(type, id) {
+      const isProduct = type === 'product';
+      const item = (isProduct ? state.products : state.contents).find(x => String(x.id) === id);
+      if (!item) return showToast('Data tidak ditemukan, tekan Sync');
+      pendingDelete = { type, id };
+      const count = isProduct ? state.contents.filter(c => String(c.product_id) === id).length : 0;
+      document.getElementById('del-title').textContent = isProduct ? 'Hapus produk?' : 'Hapus konten?';
+      document.getElementById('del-text').textContent = isProduct
+        ? `"${item.name}" beserta ${count} konten dan status antreannya akan dihapus permanen.`
+        : `"${item.title_hook}" beserta status antrean platformnya akan dihapus permanen.`;
+      document.getElementById('del-error').classList.add('hidden');
+      document.getElementById('modal-delete').classList.remove('hidden');
+    }
+
+    async function confirmDelete() {
+      if (!pendingDelete || deleting) return;
+      const { type, id } = pendingDelete;
+      const okBtn = document.getElementById('del-ok');
+      deleting = true;
+      okBtn.disabled = true;
+      okBtn.textContent = 'Menghapus...';
+      try {
+        if (type === 'product') await removeProduct(id);
+        else await removeContent(id);
+        closeModal('modal-delete');
+        pendingDelete = null;
+        showToast(type === 'product' ? 'Produk dihapus' : 'Konten dihapus');
+        await loadAllData();
+      } catch (e) {
+        const msg = 'Gagal hapus: ' + (e.message || e) + (e.code ? ` (kode ${e.code})` : '');
+        const errEl = document.getElementById('del-error');
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+        await loadAllData(); // sinkronkan bila sebagian data sempat terhapus
+        showBanner(msg);
+        showToast('Gagal hapus');
+      } finally {
+        deleting = false;
+        okBtn.disabled = false;
+        okBtn.textContent = 'Hapus';
+      }
     }
 
     // Actions - CRUD Konten
@@ -573,7 +685,7 @@
       if (state.products.length === 0) return showToast('Tambahkan produk dulu di Bank Produk');
       const item = id ? state.contents.find(c => c.id === id) : null;
       const sel = document.getElementById('c-product');
-      sel.innerHTML = state.products.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      sel.innerHTML = state.products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
 
       document.getElementById('modal-content-title').textContent = item ? 'Edit Konten' : 'Tambah Video ke Pipeline';
       document.getElementById('c-id').value = item ? item.id : '';
@@ -610,14 +722,6 @@
       loadAllData();
     }
 
-    async function deleteContent(id, title) {
-      if (!confirm(`Hapus konten "${title}" beserta status antrean platformnya?`)) return;
-      const { error } = await db.from('content_items').delete().eq('id', id);
-      if (error) return showToast('Gagal hapus: ' + error.message);
-      showToast('Konten dihapus');
-      loadAllData();
-    }
-
     // UI Helpers
     function switchTab(tab) {
       ['home', 'products', 'pipeline', 'queue'].forEach(t => {
@@ -635,7 +739,7 @@
       state.productFilter = f;
       document.querySelectorAll('.prod-filter').forEach(btn => {
         const active = btn.dataset.filter === f;
-        btn.className = `prod-filter px-3 py-1 text-xs font-semibold rounded-full ${active ? 'bg-emerald-800 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
+        btn.className = `prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full ${active ? 'bg-emerald-800 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
       });
       renderProducts();
     }
@@ -644,8 +748,34 @@
 
     function copyText(text, msg) {
       if (!text) return showToast('Belum ada data untuk disalin');
-      navigator.clipboard.writeText(text).then(() => showToast(msg));
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(msg))
+        .catch(() => showToast('Gagal menyalin, izinkan akses clipboard'));
     }
+
+    // Satu event handler untuk semua tombol dinamis
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-action]');
+      if (!btn) return;
+      const { action, id, value, product, platform } = btn.dataset;
+      const prod = () => state.products.find(p => String(p.id) === id) || {};
+      const actions = {
+        'raw': () => changeRaw(id, Number(value)),
+        'stage': () => updateStage(id, value, product),
+        'post': () => togglePost(id, platform, value),
+        'copy-link': () => copyText(prod().affiliate_link, 'Link disalin'),
+        'copy-cap': () => copyText(prod().caption_template, 'Caption disalin'),
+        'edit-product': () => openProductModal(prod().id),
+        'edit-content': () => openContentModal(state.contents.find(c => String(c.id) === id)?.id),
+        'del-product': () => askDelete('product', id),
+        'del-content': () => askDelete('content', id)
+      };
+      actions[action]?.();
+    });
+    document.getElementById('del-ok').addEventListener('click', confirmDelete);
+    document.getElementById('del-cancel').addEventListener('click', () => {
+      if (!deleting) closeModal('modal-delete');
+    });
 
     formatHeaderDate();
     loadAllData();
