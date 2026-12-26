@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Affiliate+ Solo</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) tailwind.config = { theme: { extend: { colors: {
+      emerald: { 50: '#eef2ff', 200: '#c7d2fe', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' }
+    } } } };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -36,6 +41,10 @@
 
     <!-- TAB 1: HARI INI -->
     <section id="tab-home" class="space-y-4">
+      <div class="bg-emerald-900 text-white rounded-2xl p-4">
+        <h2 class="text-sm font-bold mb-2">Kerjakan berikutnya</h2>
+        <ol id="focus-list" class="space-y-1.5"></ol>
+      </div>
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Target Upload</span>
@@ -113,6 +122,14 @@
         <button onclick="setProductFilter('Aktif')" data-filter="Aktif" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Aktif</button>
         <button onclick="setProductFilter('Arsip')" data-filter="Arsip" class="prod-filter shrink-0 px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Arsip</button>
       </div>
+      <div class="flex gap-2">
+        <input id="prod-search" type="search" placeholder="Cari produk" aria-label="Cari produk" class="flex-1 min-w-0 px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+        <select id="prod-sort" aria-label="Urutkan" class="px-2 py-2 text-xs border border-slate-200 rounded-lg bg-white">
+          <option value="new">Terbaru</option>
+          <option value="low">Stok tersedikit</option>
+          <option value="name">Nama A-Z</option>
+        </select>
+      </div>
       <div id="products-list" class="space-y-2.5"></div>
     </section>
 
@@ -141,11 +158,17 @@
       <div id="queue-list" class="space-y-3"></div>
     </section>
 
+    <!-- TAB 5: LAPORAN -->
+    <section id="tab-report" class="hidden space-y-3">
+      <h2 class="text-base font-bold text-slate-900">Laporan 7 Hari</h2>
+      <div id="report-box" class="space-y-3"></div>
+    </section>
+
   </main>
 
   <!-- Bottom Navigation -->
   <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200">
-    <div class="max-w-lg mx-auto grid grid-cols-4">
+    <div class="max-w-lg mx-auto grid grid-cols-5">
       <button onclick="switchTab('home')" data-tab="home" class="nav-btn py-2.5 text-center text-[11px] font-semibold text-emerald-800">
         <div class="text-base">⌂</div>Hari Ini
       </button>
@@ -157,6 +180,9 @@
       </button>
       <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn py-2.5 text-center text-[11px] font-medium text-slate-500">
         <div class="text-base">↑</div>Antrean
+      </button>
+      <button onclick="switchTab('report')" data-tab="report" class="nav-btn py-2.5 text-center text-[11px] font-medium text-slate-500">
+        <div class="text-base">▥</div>Laporan
       </button>
     </div>
   </nav>
@@ -329,6 +355,58 @@
       renderProducts();
       renderPipeline();
       renderQueue();
+      renderFocus();
+      renderReport();
+    }
+
+    // Urutan prioritas: PR telat > siap upload > winning tanpa stok > footage menganggur
+    function renderFocus() {
+      const today = todayStr();
+      const late = state.contents.filter(c => c.stage === 'Editing' && c.due_date < today).length;
+      const ready = state.contents.filter(c => c.stage === 'Ready' && PLATFORMS.some(pl =>
+        !state.posts.some(x => x.content_id === c.id && x.platform === pl.key && x.status === 'Posted'))).length;
+      const empty = state.products.filter(p => p.status === 'Winning' && p.raw_footage_count <= 1).length;
+      const idle = state.products.filter(p => p.status !== 'Arsip' && p.raw_footage_count > 0
+        && (new Date(today) - new Date(p.last_activity_date)) / 86400000 > 7).length;
+      const tasks = [
+        [late, 'editing tertunggak', 'pipeline'],
+        [ready, 'video belum tayang di semua platform', 'queue'],
+        [empty, 'produk winning perlu take', 'products'],
+        [idle, 'produk punya footage menganggur', 'products']
+      ].filter(t => t[0] > 0).slice(0, 3);
+      document.getElementById('focus-list').innerHTML = tasks.length
+        ? tasks.map(([n, label, tab], i) => `<li><button data-action="go" data-value="${tab}" class="w-full flex gap-2 text-left text-xs bg-white/10 rounded-lg px-3 py-2"><b>${i + 1}.</b><span><b>${n}</b> ${label}</span></button></li>`).join('')
+        : '<li class="text-xs">Tidak ada yang mendesak hari ini.</li>';
+    }
+
+    function renderReport() {
+      const posted = state.posts.filter(x => x.status === 'Posted' && x.posted_at);
+      const days = [...Array(7)].map((_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        const key = localDate(d);
+        return { label: d.toLocaleDateString('id-ID', { weekday: 'short' }), n: posted.filter(x => localDate(new Date(x.posted_at)) === key).length, key };
+      });
+      const week = posted.filter(x => localDate(new Date(x.posted_at)) >= days[0].key);
+      const max = Math.max(1, ...days.map(d => d.n));
+      const stock = state.products.reduce((t, p) => t + (Number(p.raw_footage_count) || 0), 0);
+      const card = 'bg-white rounded-2xl p-4 border border-slate-200';
+      document.getElementById('report-box').innerHTML = `
+        <div class="${card}">
+          <h3 class="text-sm font-bold mb-3">${week.length} upload tayang</h3>
+          <div class="flex items-end gap-2 h-28">${days.map(d => `
+            <div class="flex-1 h-full flex flex-col justify-end items-center text-[10px] text-slate-500">
+              <span>${d.n}</span><div class="w-full bg-emerald-700 rounded-t" style="height:${d.n / max * 70}%"></div><span>${d.label}</span>
+            </div>`).join('')}</div>
+        </div>
+        <div class="${card} text-xs space-y-1.5">
+          <h3 class="text-sm font-bold">Per platform</h3>
+          ${PLATFORMS.map(pl => `<div class="flex justify-between"><span>${pl.label}</span><b>${week.filter(x => x.platform === pl.key).length}</b></div>`).join('')}
+        </div>
+        <div class="${card} text-xs">
+          <h3 class="text-sm font-bold mb-1">Stok vs upload</h3>
+          ${stock} footage mentah tersimpan, ${week.length} upload dalam 7 hari.
+        </div>`;
     }
 
     function renderHome() {
@@ -396,7 +474,12 @@
     }
 
     function renderProducts() {
-      const list = state.products.filter(p => state.productFilter === 'ALL' || p.status === state.productFilter);
+      const q = document.getElementById('prod-search').value.trim().toLowerCase();
+      const sort = document.getElementById('prod-sort').value;
+      const list = state.products.filter(p => (state.productFilter === 'ALL' || p.status === state.productFilter)
+        && String(p.name).toLowerCase().includes(q));
+      if (sort === 'low') list.sort((a, b) => a.raw_footage_count - b.raw_footage_count);
+      if (sort === 'name') list.sort((a, b) => String(a.name).localeCompare(String(b.name), 'id'));
       const el = document.getElementById('products-list');
       document.querySelectorAll('.prod-filter').forEach(btn => {
         const f = btn.dataset.filter;
@@ -404,7 +487,7 @@
         btn.textContent = `${f === 'ALL' ? 'Semua' : f} (${n})`;
       });
       if (list.length === 0) {
-        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${state.products.length ? 'Tidak ada produk berstatus ' + escapeHtml(state.productFilter) + '.' : 'Belum ada produk.'}</div>`;
+        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">${state.products.length ? 'Tidak ada produk yang cocok.' : 'Belum ada produk.'}</div>`;
         return;
       }
       el.innerHTML = list.map(p => `
@@ -724,7 +807,7 @@
 
     // UI Helpers
     function switchTab(tab) {
-      ['home', 'products', 'pipeline', 'queue'].forEach(t => {
+      ['home', 'products', 'pipeline', 'queue', 'report'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -760,6 +843,7 @@
       const { action, id, value, product, platform } = btn.dataset;
       const prod = () => state.products.find(p => String(p.id) === id) || {};
       const actions = {
+        'go': () => switchTab(value),
         'raw': () => changeRaw(id, Number(value)),
         'stage': () => updateStage(id, value, product),
         'post': () => togglePost(id, platform, value),
@@ -777,6 +861,8 @@
       if (!deleting) closeModal('modal-delete');
     });
 
+    document.getElementById('prod-search').addEventListener('input', renderProducts);
+    document.getElementById('prod-sort').addEventListener('change', renderProducts);
     formatHeaderDate();
     loadAllData();
   </script>
