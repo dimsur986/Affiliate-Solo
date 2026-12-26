@@ -2,1511 +2,583 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Affiliate+ Solo — Operasional Konten Afiliasi</title>
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Affiliate+ Solo</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            forest: {
-              900: '#0d3b2e',
-              800: '#134e3e',
-              700: '#196450',
-              100: '#e6f2ee',
-              50: '#f1f8f6',
-            },
-            canvas: '#f4f6f5',
-          }
-        }
-      }
-    }
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #f4f6f5;
-      color: #111827;
-      -webkit-tap-highlight-color: transparent;
-    }
-    /* Custom scrollbar halus */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-slide-up {
-      animation: slideUp 0.22s ease-out;
-    }
-    @keyframes spinSlow {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .animate-spin-sync {
-      animation: spinSlow 0.8s linear infinite;
-    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-canvas text-slate-900 min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-20">
 
-  <!-- Backdrop Mobile Drawer -->
-  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-40 hidden lg:hidden transition-opacity"></div>
-
-  <!-- Sidebar / Drawer Navigasi Samping -->
-  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-forest-900 text-white flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-250 ease-out shadow-2xl lg:shadow-none shrink-0">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
     <div>
-      <!-- Brand Header -->
-      <div class="p-5 flex items-center justify-between border-b border-white/10">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shadow-inner">
-            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5.25 9.75V20.25H18.75V9.75" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 12v4m-2-2h4" />
-            </svg>
-          </div>
-          <div>
-            <div class="font-bold text-lg tracking-tight leading-tight flex items-center gap-1">
-              Affiliate<span class="text-emerald-300">+</span>
-            </div>
-            <div class="text-[11px] uppercase tracking-widest text-emerald-200/80 font-semibold">Solo Operasional</div>
-          </div>
-        </div>
-        <button onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-lg text-emerald-200 hover:bg-white/10 transition" aria-label="Tutup Menu">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- Menu Navigasi -->
-      <nav class="p-3 space-y-1 mt-1" id="nav-links">
-        <button data-page="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/80 hover:bg-white/10 hover:text-white">
-          <span class="flex items-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/>
-            </svg>
-            Hari Ini
-          </span>
-        </button>
-
-        <button data-page="products" onclick="navigate('products')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/80 hover:bg-white/10 hover:text-white">
-          <span class="flex items-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12l1 13H5L6 7z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7a3 3 0 016 0"/>
-            </svg>
-            Bank Produk
-          </span>
-          <span id="badge-products" class="text-[11px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">0</span>
-        </button>
-
-        <button data-page="production" onclick="navigate('production')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/80 hover:bg-white/10 hover:text-white">
-          <span class="flex items-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M4 6h10a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z"/>
-            </svg>
-            Shooting &amp; Editing
-          </span>
-          <span id="badge-pr" class="text-[11px] bg-amber-400 text-slate-900 px-2 py-0.5 rounded-full font-bold hidden">0</span>
-        </button>
-
-        <button data-page="queue" onclick="navigate('queue')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/80 hover:bg-white/10 hover:text-white">
-          <span class="flex items-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            Antrean Upload
-          </span>
-          <span id="badge-queue" class="text-[11px] bg-emerald-400/20 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">0</span>
-        </button>
-
-        <button data-page="reports" onclick="navigate('reports')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/80 hover:bg-white/10 hover:text-white">
-          <span class="flex items-center gap-3">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-            Laporan
-          </span>
-        </button>
-      </nav>
+      <h1 class="text-lg font-bold text-emerald-900 leading-tight">Affiliate+ Solo</h1>
+      <p id="header-date" class="text-xs text-slate-500">Memuat...</p>
     </div>
+    <button onclick="loadAllData()" class="px-3 py-1.5 text-xs font-medium bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 active:scale-95">
+      ↻ Sync
+    </button>
+  </header>
 
-    <!-- Footer Sidebar -->
-    <div class="p-4 border-t border-white/10 space-y-3">
-      <div class="bg-white/10 rounded-xl p-3 flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-          </svg>
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs px-4 py-2 rounded-full shadow-lg"></div>
+
+  <!-- Banner Status / Error -->
+  <div id="conn-banner" class="hidden mx-4 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- TAB 1: HARI INI -->
+    <section id="tab-home" class="space-y-4">
+      <!-- Target Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-semibold tracking-wide text-slate-500 uppercase">Target Upload</span>
+          <button onclick="promptEditTarget()" class="text-xs font-semibold text-emerald-700">Ubah</button>
         </div>
-        <div>
-          <div class="text-sm font-semibold leading-tight">Owner</div>
-          <div class="text-xs text-emerald-300 flex items-center gap-1.5 mt-0.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            Solo Creator
+        <div class="flex items-baseline justify-between mb-2">
+          <div class="text-3xl font-bold text-slate-900">
+            <span id="stat-posted">0</span><span class="text-lg font-normal text-slate-400"> / <span id="stat-target">20</span></span>
           </div>
+          <span id="stat-progress-text" class="text-xs font-semibold text-emerald-700">0% · 20 lagi</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="stat-progress-bar" class="h-full bg-emerald-700 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-100 text-center">
+          <button onclick="switchTab('queue')" class="p-1.5 rounded-lg hover:bg-slate-50">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase">Antrean</div>
+            <div id="stat-queue" class="text-xl font-bold text-slate-800">0</div>
+          </button>
+          <button onclick="switchTab('pipeline')" class="p-1.5 rounded-lg hover:bg-slate-50">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase">Shooting</div>
+            <div id="stat-shooting" class="text-xl font-bold text-slate-800">0</div>
+          </button>
+          <button onclick="switchTab('pipeline')" class="p-1.5 rounded-lg hover:bg-slate-50">
+            <div class="text-[11px] font-semibold text-slate-400 uppercase">Editing</div>
+            <div id="stat-editing" class="text-xl font-bold text-slate-800">0</div>
+          </button>
         </div>
       </div>
-      <button onclick="resetDemoData()" class="w-full py-2 px-3 rounded-lg text-xs text-emerald-100/80 hover:text-white hover:bg-white/10 transition flex items-center justify-center gap-1.5">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-        </svg>
-        Reset Data Simulasi
+
+      <!-- Radar Winning -->
+      <div id="alert-winning" class="hidden bg-rose-50 rounded-2xl p-4 border border-rose-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-rose-900">Radar Winning & Potensial</h3>
+          <p id="alert-winning-text" class="text-xs text-rose-700 mt-0.5"></p>
+        </div>
+        <button onclick="switchTab('products')" class="shrink-0 px-3 py-1.5 bg-rose-600 text-white text-xs font-semibold rounded-lg">Buka</button>
+      </div>
+
+      <!-- Produk Nganggur -->
+      <div id="alert-idle" class="hidden bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="alert-idle-title" class="text-sm font-bold text-slate-800">Produk Nganggur</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Punya stok footage tapi &gt; 7 hari belum diproses</p>
+        </div>
+        <button onclick="switchTab('products')" class="shrink-0 px-3 py-1.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg">Lihat</button>
+      </div>
+
+      <!-- PR Tertunggak -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-800">Tugas Editing Hari Ini</h3>
+          <button onclick="switchTab('pipeline')" class="text-xs font-semibold text-emerald-700">Kelola →</button>
+        </div>
+        <div id="overdue-box" class="hidden mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+          <span id="overdue-text" class="text-xs font-semibold text-amber-900">0 PR Tertunggak</span>
+          <button onclick="shiftOverdueTasks()" class="px-2.5 py-1 bg-amber-200 text-amber-950 text-xs font-semibold rounded-lg active:scale-95">
+            Geser Semua
+          </button>
+        </div>
+        <div id="today-editing-list" class="space-y-2 text-xs text-slate-500"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BANK PRODUK -->
+    <section id="tab-products" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Bank Produk</h2>
+        <button onclick="openProductModal()" class="px-3 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">+ Tambah</button>
+      </div>
+      <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+        <button onclick="setProductFilter('ALL')" data-filter="ALL" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-emerald-800 text-white">Semua</button>
+        <button onclick="setProductFilter('Winning')" data-filter="Winning" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Winning</button>
+        <button onclick="setProductFilter('Potensial')" data-filter="Potensial" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Potensial</button>
+        <button onclick="setProductFilter('Aktif')" data-filter="Aktif" class="prod-filter px-3 py-1 text-xs font-semibold rounded-full bg-white text-slate-600 border border-slate-200">Aktif</button>
+      </div>
+      <div id="products-list" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: PIPELINE (SHOOTING & EDITING) -->
+    <section id="tab-pipeline" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Shooting & Editing</h2>
+        <button onclick="openContentModal()" class="px-3 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">+ Konten</button>
+      </div>
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Shooting Take</h3>
+        <div id="shooting-list" class="space-y-2"></div>
+      </div>
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Tugas Editing</h3>
+        <div id="editing-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANTREAN UPLOAD (4 PLATFORM) -->
+    <section id="tab-queue" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Antrean Upload</h2>
+        <span class="text-xs text-slate-500">YT · Shopee · TikTok · Reels</span>
+      </div>
+      <div id="queue-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200">
+    <div class="max-w-lg mx-auto grid grid-cols-4">
+      <button onclick="switchTab('home')" data-tab="home" class="nav-btn py-2.5 text-center text-[11px] font-semibold text-emerald-800">
+        <div class="text-base">⌂</div>Hari Ini
+      </button>
+      <button onclick="switchTab('products')" data-tab="products" class="nav-btn py-2.5 text-center text-[11px] font-medium text-slate-500">
+        <div class="text-base">▤</div>Produk
+      </button>
+      <button onclick="switchTab('pipeline')" data-tab="pipeline" class="nav-btn py-2.5 text-center text-[11px] font-medium text-slate-500">
+        <div class="text-base">✂</div>Produksi
+      </button>
+      <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn py-2.5 text-center text-[11px] font-medium text-slate-500">
+        <div class="text-base">↑</div>Antrean
       </button>
     </div>
-  </aside>
+  </nav>
 
-  <!-- Main Content Area -->
-  <div class="flex-1 flex flex-col min-w-0">
-    <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition" aria-label="Buka Menu">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
-          </svg>
-        </button>
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="header-page-title" class="font-bold text-base lg:text-lg text-slate-900 truncate">Hari Ini</span>
-        </div>
+  <!-- Modal Tambah Produk -->
+  <div id="modal-product" class="fixed inset-0 z-50 hidden bg-black/40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Tambah Produk</h3>
+        <button onclick="closeModal('modal-product')" class="text-slate-400 text-lg">×</button>
       </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-sync-drive" onclick="simulateSyncDrive()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition shadow-sm" title="Simulasi Sinkronisasi Google Drive">
-          <svg id="sync-icon" class="w-4 h-4 text-forest-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          <span class="hidden sm:inline">Sync Drive</span>
-        </button>
-
-        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-50 border border-emerald-200 text-forest-900 text-xs sm:text-sm font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Solo Creator</span>
-        </div>
+      <input id="p-name" type="text" placeholder="Nama produk" class="w-full px-3 py-2 text-sm border rounded-lg" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="p-status" class="px-3 py-2 text-sm border rounded-lg">
+          <option value="Winning">Winning</option>
+          <option value="Potensial">Potensial</option>
+          <option value="Aktif" selected>Aktif</option>
+          <option value="Arsip">Arsip</option>
+        </select>
+        <select id="p-edit" class="px-3 py-2 text-sm border rounded-lg">
+          <option value="Ringan">Ringan</option>
+          <option value="Standar" selected>Standar</option>
+          <option value="Detail">Detail</option>
+        </select>
       </div>
-    </header>
-
-    <!-- Dynamic Page Container -->
-    <main id="app-content" class="flex-1 p-4 lg:p-6 max-w-5xl w-full mx-auto pb-20 lg:pb-10">
-      <!-- Konten halaman dirender lewat JavaScript -->
-    </main>
-  </div>
-
-  <!-- Modal Container -->
-  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
-    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-slide-up border border-slate-100">
-      <!-- Isi modal diisi dinamis -->
+      <input id="p-link" type="url" placeholder="Link afiliasi (opsional)" class="w-full px-3 py-2 text-sm border rounded-lg" />
+      <textarea id="p-cap" rows="2" placeholder="Template caption (opsional)" class="w-full px-3 py-2 text-sm border rounded-lg"></textarea>
+      <input id="p-raw" type="number" min="0" value="0" placeholder="Jumlah stok raw footage" class="w-full px-3 py-2 text-sm border rounded-lg" />
+      <button onclick="saveProduct()" class="w-full py-2.5 bg-emerald-800 text-white text-sm font-semibold rounded-lg">Simpan Produk</button>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm items-center"></div>
+  <!-- Modal Tambah Konten -->
+  <div id="modal-content" class="fixed inset-0 z-50 hidden bg-black/40 flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Tambah Video ke Pipeline</h3>
+        <button onclick="closeModal('modal-content')" class="text-slate-400 text-lg">×</button>
+      </div>
+      <select id="c-product" class="w-full px-3 py-2 text-sm border rounded-lg"></select>
+      <input id="c-hook" type="text" placeholder="Judul / Hook video" class="w-full px-3 py-2 text-sm border rounded-lg" />
+      <select id="c-stage" class="w-full px-3 py-2 text-sm border rounded-lg">
+        <option value="Shooting">Shooting</option>
+        <option value="Editing">Editing</option>
+        <option value="Ready">Siap Upload (Langsung ke Antrean)</option>
+      </select>
+      <input id="c-drive" type="url" placeholder="Link video Google Drive (opsional)" class="w-full px-3 py-2 text-sm border rounded-lg" />
+      <button onclick="saveContent()" class="w-full py-2.5 bg-emerald-800 text-white text-sm font-semibold rounded-lg">Simpan Konten</button>
+    </div>
+  </div>
 
   <script>
-    // =========================================================
-    // 1. KONSTANTA & DATA AWAL (SIMULASI NYATA)
-    // =========================================================
-    const STORAGE_KEY = 'affiliate_plus_solo_v1';
-    const TODAY_STR = '2026-12-25'; // Jumat, 25 Des 2026
-    const TODAY_LABEL = 'Jum, 25 Des 2026';
+    // =====================================================
+    // KONFIGURASI SUPABASE
+    // =====================================================
+    const SUPABASE_URL = 'https://faeefdokyyfbhwsjkuqz.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'TEMPEL_PUBLISHABLE_KEY_LENGKAP_ANDA_DI_SINI';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     const PLATFORMS = [
-      { id: 'yt', name: 'YT Shorts', short: 'YT', color: 'bg-red-600', lightBg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
-      { id: 'shopee', name: 'Shopee Video', short: 'Shopee', color: 'bg-orange-500', lightBg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-      { id: 'tiktok', name: 'TikTok', short: 'TikTok', color: 'bg-slate-900', lightBg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300' },
-      { id: 'reels', name: 'Reels', short: 'Reels', color: 'bg-pink-600', lightBg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200' },
+      { key: 'YT_Shorts', label: 'YT Shorts' },
+      { key: 'Shopee', label: 'Shopee' },
+      { key: 'TikTok', label: 'TikTok' },
+      { key: 'Reels', label: 'Reels' }
     ];
 
-    function getDefaultState() {
-      return {
-        dailyTarget: 20,
-        lastSync: 'Baru saja',
-        products: [
-          {
-            id: 'p1',
-            name: 'Lampu Meja Belajar LED Rechargeable',
-            status: 'Winning',
-            editLevel: 'Ringan',
-            affiliateLink: 'https://s.shopee.co.id/lampu-led-rechargable',
-            caption: 'Lampu meja minimalis anti silau buat kerja & belajar malam! Tahan sampai 12 jam. Cek keranjang sekarang #lampumeja #desksetup',
-            rawFootage: 0,
-            lastActivityDate: '2026-12-23'
-          },
-          {
-            id: 'p2',
-            name: 'Blender Portable Mini USB 6 Pisau',
-            status: 'Winning',
-            editLevel: 'Standar',
-            affiliateLink: 'https://s.shopee.co.id/blender-mini-usb',
-            caption: 'Bikin jus segar di mana aja cuma 30 detik! Praktis buat di kantor atau gym. Link di bio/keranjang #blenderportable #healthy',
-            rawFootage: 1,
-            lastActivityDate: '2026-12-24'
-          },
-          {
-            id: 'p3',
-            name: 'Tripod Bluetooth Selfie Stick 1.7m',
-            status: 'Winning',
-            editLevel: 'Detail',
-            affiliateLink: 'https://s.shopee.co.id/tripod-bt-170',
-            caption: 'Wajib punya buat kreator solo! Tripod kokoh bisa sampai 1,7 meter lengkap remote bluetooth. #alatngonten #tripod',
-            rawFootage: 0,
-            lastActivityDate: '2026-12-22'
-          },
-          {
-            id: 'p4',
-            name: 'Organizer Kabel Meja Silikon',
-            status: 'Potensial',
-            editLevel: 'Ringan',
-            affiliateLink: 'https://s.shopee.co.id/kabel-organizer',
-            caption: 'Meja kerja langsung rapi dalam 1 menit pakai klip kabel silikon ini. Murah tapi kepake banget! #rapi #desksetup',
-            rawFootage: 4,
-            lastActivityDate: '2026-12-10' // > 7 hari -> Nganggur
-          },
-          {
-            id: 'p5',
-            name: 'Vacuum Cleaner Mobil Wireless',
-            status: 'Potensial',
-            editLevel: 'Standar',
-            affiliateLink: 'https://s.shopee.co.id/vacuum-mobil-mini',
-            caption: 'Debu & remah makanan di sela jok langsung bersih! Sedotannya kenceng banget buat ukuran mini. #otomotif #bersihbersih',
-            rawFootage: 3,
-            lastActivityDate: '2026-12-14' // > 7 hari -> Nganggur
-          },
-          {
-            id: 'p6',
-            name: 'Botol Minum Motivasi 2 Liter BPA Free',
-            status: 'Aktif',
-            editLevel: 'Ringan',
-            affiliateLink: 'https://s.shopee.co.id/botol-2liter',
-            caption: 'Biar nggak lupa minum air putih seharian, ada penanda jamnya juga. Warna pastel cakep! #botolminum #lifestyle',
-            rawFootage: 5,
-            lastActivityDate: '2026-12-12' // > 7 hari -> Nganggur
-          },
-          {
-            id: 'p7',
-            name: 'Stand HP Lipat Aluminium Meja',
-            status: 'Aktif',
-            editLevel: 'Standar',
-            affiliateLink: 'https://s.shopee.co.id/stand-hp-alu',
-            caption: 'Nonton atau live makin nyaman, sudut bisa diatur dan bahannya full aluminium kokoh. #aksesorishp',
-            rawFootage: 2,
-            lastActivityDate: '2026-12-25'
-          },
-          {
-            id: 'p8',
-            name: 'TWS Earbuds Noise Cancelling',
-            status: 'Arsip',
-            editLevel: 'Detail',
-            affiliateLink: 'https://s.shopee.co.id/tws-anc-pro',
-            caption: 'Suara bass mantap buat dengerin musik & meeting di luar ruangan. #tws #audio',
-            rawFootage: 0,
-            lastActivityDate: '2026-11-30'
-          }
-        ],
-        contents: [
-          // Item Shooting (Hari ini sudah ada 5 selesai atau terjadwal)
-          { id: 'c1', productId: 'p2', titleHook: 'POV: Bikin jus apel di kantor dalam 30 detik', stage: 'Shooting', dueDate: TODAY_STR, driveUrl: 'https://drive.google.com/drive/folders/demo-c1', platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } },
-          { id: 'c2', productId: 'p7', titleHook: '3 Alasan stand HP aluminium ini awet bertahun-tahun', stage: 'Shooting', dueDate: TODAY_STR, driveUrl: 'https://drive.google.com/drive/folders/demo-c2', platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } },
-          // Item Editing Tertunggak (PR)
-          { id: 'c3', productId: 'p4', titleHook: 'Meja berantakan vs rapi cuma modal 15 ribuan', stage: 'Editing', dueDate: '2026-12-22', driveUrl: 'https://drive.google.com/drive/folders/demo-c3', platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } },
-          { id: 'c4', productId: 'p5', titleHook: 'Tes sedot remah keripik di sela jok mobil', stage: 'Editing', dueDate: '2026-12-23', driveUrl: 'https://drive.google.com/drive/folders/demo-c4', platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } },
-          { id: 'c5', productId: 'p6', titleHook: 'Cara simpel disiplin minum 2 liter sehari', stage: 'Editing', dueDate: '2026-12-24', driveUrl: 'https://drive.google.com/drive/folders/demo-c5', platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } },
-          // Item Ready (Antrean Upload - sebagian sudah tayang hari ini -> total tayang = 9)
-          {
-            id: 'c6', productId: 'p1', titleHook: 'Lampu belajar mati lampu? Ini penyelamatnya',
-            stage: 'Ready', dueDate: TODAY_STR, postedDate: TODAY_STR,
-            driveUrl: 'https://drive.google.com/drive/folders/demo-c6',
-            platforms: { yt: 'posted', shopee: 'posted', tiktok: 'posted', reels: 'queued' } // 3 tayang
-          },
-          {
-            id: 'c7', productId: 'p2', titleHook: 'Bisa hancurin es batu? Tes jujur blender mini',
-            stage: 'Ready', dueDate: TODAY_STR, postedDate: TODAY_STR,
-            driveUrl: 'https://drive.google.com/drive/folders/demo-c7',
-            platforms: { yt: 'posted', shopee: 'posted', tiktok: 'queued', reels: 'queued' } // 2 tayang
-          },
-          {
-            id: 'c8', productId: 'p3', titleHook: 'Rekam konten sendiri tanpa ribet pakai tripod 1.7m',
-            stage: 'Ready', dueDate: TODAY_STR, postedDate: TODAY_STR,
-            driveUrl: 'https://drive.google.com/drive/folders/demo-c8',
-            platforms: { yt: 'posted', shopee: 'queued', tiktok: 'posted', reels: 'posted' } // 3 tayang
-          },
-          {
-            id: 'c9', productId: 'p7', titleHook: 'Unboxing stand HP aluminium di bawah 50rb',
-            stage: 'Ready', dueDate: TODAY_STR, postedDate: TODAY_STR,
-            driveUrl: 'https://drive.google.com/drive/folders/demo-c9',
-            platforms: { yt: 'posted', shopee: 'queued', tiktok: 'queued', reels: 'queued' } // 1 tayang
-          },
-          {
-            id: 'c10', productId: 'p4', titleHook: 'Stop kabel charger jatuh terus ke kolong meja!',
-            stage: 'Ready', dueDate: TODAY_STR, postedDate: TODAY_STR,
-            driveUrl: 'https://drive.google.com/drive/folders/demo-c10',
-            platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' } // 0 tayang (siap upload)
-          }
-        ],
-        shootingDoneToday: 5,
-        shootingTargetToday: 5,
-        editingDoneToday: 0,
-        editingTargetToday: 0,
-        historyTakes: 24, // Total historis take untuk laporan
-      };
+    let state = {
+      products: [],
+      contents: [],
+      posts: [],
+      targetUpload: 20,
+      productFilter: 'ALL'
+    };
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
-    let state = loadState();
-    let currentPage = 'dashboard';
-    let productFilter = 'Semua';
-    let productSearch = '';
-    let productionTab = 'shooting'; // 'shooting' | 'editing'
+    function showBanner(msg) {
+      const el = document.getElementById('conn-banner');
+      if (!msg) { el.classList.add('hidden'); return; }
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          return JSON.parse(raw);
-        }
-      } catch (e) {
-        console.warn('Gagal membaca localStorage:', e);
+    function formatHeaderDate() {
+      const opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('id-ID', opts);
+    }
+
+    async function loadAllData() {
+      if (SUPABASE_PUBLISHABLE_KEY.includes('TEMPEL_PUBLISHABLE_KEY')) {
+        showBanner('⚠️ Tempel dulu Publishable key lengkap Anda di variabel SUPABASE_PUBLISHABLE_KEY pada index.html.');
+        return;
       }
-      return getDefaultState();
-    }
+      showBanner('');
+      const today = todayStr();
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.warn('Gagal menyimpan localStorage:', e);
+      const [prodRes, contRes, postRes, setRes] = await Promise.all([
+        db.from('products').select('*').order('created_at', { ascending: false }),
+        db.from('content_items').select('*').order('created_at', { ascending: false }),
+        db.from('platform_posts').select('*'),
+        db.from('daily_settings').select('*').eq('date', today).maybeSingle()
+      ]);
+
+      const err = prodRes.error || contRes.error || postRes.error || setRes.error;
+      if (err) {
+        showBanner('Gagal memuat data Supabase: ' + err.message);
+        return;
       }
-      updateSidebarBadges();
+
+      state.products = prodRes.data || [];
+      state.contents = contRes.data || [];
+      state.posts = postRes.data || [];
+      state.targetUpload = setRes.data ? setRes.data.target_upload : 20;
+
+      renderAll();
     }
 
-    function resetDemoData() {
-      state = getDefaultState();
-      saveState();
-      renderPage();
-      showToast('Data simulasi berhasil direset ke kondisi awal.', 'success');
+    function renderAll() {
+      renderHome();
+      renderProducts();
+      renderPipeline();
+      renderQueue();
     }
 
-    // =========================================================
-    // 2. HELPER FUNCTIONS
-    // =========================================================
-    function getProductById(id) {
-      return state.products.find(p => p.id === id) || { name: 'Produk Terhapus', status: 'Aktif', editLevel: 'Standar', affiliateLink: '', caption: '' };
-    }
+    function renderHome() {
+      const today = todayStr();
+      const postedToday = state.posts.filter(p => p.status === 'Posted' && (p.posted_at || '').slice(0, 10) === today).length;
+      const pct = Math.min(100, Math.round((postedToday / state.targetUpload) * 100));
+      const remain = Math.max(0, state.targetUpload - postedToday);
 
-    function daysBetween(dateStrA, dateStrB) {
-      const a = new Date(dateStrA + 'T00:00:00');
-      const b = new Date(dateStrB + 'T00:00:00');
-      return Math.floor((b - a) / (1000 * 60 * 60 * 24));
-    }
+      document.getElementById('stat-posted').textContent = postedToday;
+      document.getElementById('stat-target').textContent = state.targetUpload;
+      document.getElementById('stat-progress-text').textContent = `${pct}% · ${remain} lagi`;
+      document.getElementById('stat-progress-bar').style.width = `${pct}%`;
 
-    function getWinningAlerts() {
-      return state.products.filter(p => p.status === 'Winning' && p.rawFootage <= 1);
-    }
+      const readyCount = state.contents.filter(c => c.stage === 'Ready').length;
+      const shootingCount = state.contents.filter(c => c.stage === 'Shooting').length;
+      const editingItems = state.contents.filter(c => c.stage === 'Editing');
+      const overdueItems = editingItems.filter(c => c.due_date < today);
+      const todayEditing = editingItems.filter(c => c.due_date === today);
 
-    function getIdleProducts() {
-      return state.products.filter(p => p.status !== 'Arsip' && p.rawFootage > 0 && daysBetween(p.lastActivityDate, TODAY_STR) > 7);
-    }
+      document.getElementById('stat-queue').textContent = readyCount;
+      document.getElementById('stat-shooting').textContent = shootingCount;
+      document.getElementById('stat-editing').textContent = todayEditing.length;
 
-    function getOverdueEditing() {
-      return state.contents.filter(c => c.stage === 'Editing' && c.dueDate < TODAY_STR);
-    }
-
-    function getTodayEditing() {
-      return state.contents.filter(c => c.stage === 'Editing' && c.dueDate >= TODAY_STR);
-    }
-
-    function getReadyQueue() {
-      return state.contents.filter(c => c.stage === 'Ready');
-    }
-
-    function getPlatformCounts() {
-      const counts = { yt: 0, shopee: 0, tiktok: 0, reels: 0 };
-      state.contents.forEach(c => {
-        if (c.stage === 'Ready' && c.platforms) {
-          Object.keys(counts).forEach(k => {
-            if (c.platforms[k] === 'posted') counts[k] += 1;
-          });
-        }
-      });
-      return counts;
-    }
-
-    function getTotalUploadedToday() {
-      const c = getPlatformCounts();
-      return c.yt + c.shopee + c.tiktok + c.reels;
-    }
-
-    function getGreeting() {
-      const h = new Date().getHours();
-      if (h < 11) return 'Selamat Pagi, Owner';
-      if (h < 15) return 'Selamat Siang, Owner';
-      if (h < 18) return 'Selamat Sore, Owner';
-      return 'Selamat Malam, Owner';
-    }
-
-    function statusBadgeClass(status) {
-      if (status === 'Winning') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      if (status === 'Potensial') return 'bg-blue-100 text-blue-800 border-blue-200';
-      if (status === 'Aktif') return 'bg-slate-100 text-slate-700 border-slate-200';
-      return 'bg-slate-200 text-slate-500 border-slate-300';
-    }
-
-    function editLevelBadgeClass(level) {
-      if (level === 'Ringan') return 'bg-emerald-50 text-emerald-700';
-      if (level === 'Standar') return 'bg-amber-50 text-amber-700';
-      return 'bg-purple-50 text-purple-700';
-    }
-
-    function copyText(text, label = 'Teks') {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast(`${label} berhasil disalin ke clipboard!`, 'success');
-      } catch (e) {
-        showToast(`Gagal menyalin ${label}.`, 'error');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colorClass = type === 'success'
-        ? 'bg-forest-900 text-white border-emerald-500/40'
-        : type === 'error'
-        ? 'bg-red-600 text-white border-red-400'
-        : 'bg-slate-800 text-white border-slate-600';
-
-      el.className = `${colorClass} pointer-events-auto border px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 animate-slide-up`;
-      el.innerHTML = `
-        <svg class="w-4 h-4 shrink-0 ${type === 'success' ? 'text-emerald-300' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="${type === 'success' ? 'M5 13l4 4L19 7' : 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'}"/>
-        </svg>
-        <span>${message}</span>
-      `;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 250);
-      }, 2400);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
-    }
-
-    // =========================================================
-    // 3. NAVIGASI, SIDEBAR & MODAL
-    // =========================================================
-    function toggleSidebar(open) {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      if (open) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
+      // Radar Winning
+      const lowWinning = state.products.filter(p => p.status === 'Winning' && p.raw_footage_count <= 1);
+      const winEl = document.getElementById('alert-winning');
+      if (lowWinning.length > 0) {
+        winEl.classList.remove('hidden');
+        document.getElementById('alert-winning-text').textContent = `${lowWinning.length} winning kehabisan footage · Perlu take`;
       } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
-    }
-
-    function navigate(page) {
-      currentPage = page;
-      toggleSidebar(false);
-      renderPage();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function updateSidebarBadges() {
-      const badgeProducts = document.getElementById('badge-products');
-      const badgePR = document.getElementById('badge-pr');
-      const badgeQueue = document.getElementById('badge-queue');
-
-      if (badgeProducts) badgeProducts.textContent = state.products.length;
-      if (badgeQueue) badgeQueue.textContent = getReadyQueue().length;
-
-      const prCount = getOverdueEditing().length;
-      if (badgePR) {
-        if (prCount > 0) {
-          badgePR.textContent = `+${prCount}`;
-          badgePR.classList.remove('hidden');
-        } else {
-          badgePR.classList.add('hidden');
-        }
+        winEl.classList.add('hidden');
       }
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.page === currentPage;
-        if (isActive) {
-          btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition bg-white/15 text-white shadow-sm';
-        } else {
-          btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition text-white/75 hover:bg-white/10 hover:text-white';
-        }
+      // Produk Nganggur (> 7 hari)
+      const idle = state.products.filter(p => {
+        if (p.raw_footage_count <= 0) return false;
+        const diffDays = (new Date(today) - new Date(p.last_activity_date)) / 86400000;
+        return diffDays > 7;
       });
+      const idleEl = document.getElementById('alert-idle');
+      if (idle.length > 0) {
+        idleEl.classList.remove('hidden');
+        document.getElementById('alert-idle-title').textContent = `${idle.length} Produk Nganggur`;
+      } else {
+        idleEl.classList.add('hidden');
+      }
+
+      // PR Tertunggak
+      const overBox = document.getElementById('overdue-box');
+      if (overdueItems.length > 0) {
+        overBox.classList.remove('hidden');
+        document.getElementById('overdue-text').textContent = `● ${overdueItems.length} PR Tertunggak`;
+      } else {
+        overBox.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('today-editing-list');
+      if (todayEditing.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center rounded-xl border border-dashed border-slate-200 text-slate-400">Belum ada jadwal editing untuk hari ini.</div>`;
+      } else {
+        listEl.innerHTML = todayEditing.map(item => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+            <span class="font-medium text-slate-800 truncate pr-2">${item.title_hook}</span>
+            <button onclick="updateStage('${item.id}', 'Ready', '${item.product_id}')" class="shrink-0 px-2 py-1 bg-emerald-800 text-white rounded-md text-[11px] font-semibold">Selesai</button>
+          </div>
+        `).join('');
+      }
     }
 
-    function openModal(html) {
-      const overlay = document.getElementById('modal-overlay');
-      const box = document.getElementById('modal-box');
-      box.innerHTML = html;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-    }
-
-    function closeModal() {
-      const overlay = document.getElementById('modal-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    }
-
-    document.getElementById('modal-overlay').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-overlay') closeModal();
-    });
-
-    function simulateSyncDrive() {
-      const icon = document.getElementById('sync-icon');
-      icon.classList.add('animate-spin-sync');
-      setTimeout(() => {
-        icon.classList.remove('animate-spin-sync');
-        state.lastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        saveState();
-        renderPage();
-        showToast('Sinkronisasi folder Google Drive selesai!', 'success');
-      }, 900);
-    }
-
-    // =========================================================
-    // 4. RENDER HALAMAN
-    // =========================================================
-    function renderPage() {
-      updateSidebarBadges();
-      const titleMap = {
-        dashboard: 'Hari Ini',
-        products: 'Bank Produk',
-        production: 'Shooting & Editing',
-        queue: 'Antrean Upload',
-        reports: 'Laporan (Take vs Upload)'
-      };
-      document.getElementById('header-page-title').textContent = titleMap[currentPage] || 'Hari Ini';
-
-      const container = document.getElementById('app-content');
-      if (currentPage === 'dashboard') container.innerHTML = renderDashboard();
-      else if (currentPage === 'products') container.innerHTML = renderProducts();
-      else if (currentPage === 'production') container.innerHTML = renderProduction();
-      else if (currentPage === 'queue') container.innerHTML = renderQueue();
-      else if (currentPage === 'reports') container.innerHTML = renderReports();
-    }
-
-    // ---- HALAMAN 1: HARI INI (DASHBOARD) ----
-    function renderDashboard() {
-      const uploadedToday = getTotalUploadedToday();
-      const target = Math.max(1, state.dailyTarget);
-      const pct = Math.min(100, Math.round((uploadedToday / target) * 100));
-      const remaining = Math.max(0, target - uploadedToday);
-
-      const readyCount = getReadyQueue().length;
-      const overdue = getOverdueEditing();
-      const todayEdit = getTodayEditing();
-      const winningAlerts = getWinningAlerts();
-      const idleProducts = getIdleProducts();
-      const pCounts = getPlatformCounts();
-
-      return `
-        <div class="space-y-4 animate-slide-up">
-          <!-- Sapaan & Tanggal -->
-          <div class="flex flex-wrap items-baseline justify-between gap-2 pt-1">
-            <div>
-              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">${getGreeting()}</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Sinkronisasi Drive terakhir: ${state.lastSync}</p>
-            </div>
-            <span class="text-sm font-medium text-slate-500">${TODAY_LABEL}</span>
-          </div>
-
-          <!-- Kartu Utama Target Upload + 3 Pipeline -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Target Upload</span>
-              <button onclick="openEditTargetModal()" class="text-sm font-semibold text-forest-800 hover:text-forest-900 hover:underline transition">Ubah</button>
-            </div>
-
-            <div class="flex items-end justify-between gap-3 mb-2.5">
-              <div class="flex items-baseline gap-1.5">
-                <span class="text-3xl font-extrabold text-slate-900">${uploadedToday}</span>
-                <span class="text-lg font-medium text-slate-400">/ ${target}</span>
-              </div>
-              <div class="text-sm font-bold text-forest-800">
-                ${pct}% <span class="text-slate-400 font-normal">&bull;</span> ${remaining === 0 ? 'Tercapai!' : remaining + ' lagi'}
-              </div>
-            </div>
-
-            <!-- Progress Bar -->
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5">
-              <div class="h-full bg-forest-900 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-            </div>
-
-            <!-- Divider -->
-            <div class="border-t border-slate-100 pt-4 grid grid-cols-3 gap-3 sm:gap-6">
-              <!-- Antrean -->
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Antrean</div>
-                <div class="flex items-baseline gap-1 mt-1">
-                  <span class="text-2xl font-extrabold text-slate-900">${readyCount}</span>
-                  <span class="text-xs text-slate-400 font-medium">vid</span>
-                </div>
-                <button onclick="navigate('queue')" class="mt-1 text-xs font-semibold text-forest-800 hover:underline flex items-center gap-0.5">
-                  Buka <span>&rarr;</span>
-                </button>
-              </div>
-
-              <!-- Shooting -->
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Shooting</div>
-                <div class="flex items-baseline gap-1 mt-1">
-                  <span class="text-2xl font-extrabold text-slate-900">${state.shootingDoneToday}</span>
-                  <span class="text-xs text-slate-400 font-medium">/ ${state.shootingTargetToday}</span>
-                </div>
-                <button onclick="productionTab='shooting'; navigate('production')" class="mt-1 text-xs font-semibold text-forest-800 hover:underline flex items-center gap-0.5">
-                  Lihat <span>&rarr;</span>
-                </button>
-              </div>
-
-              <!-- Editing -->
-              <div>
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Editing</span>
-                  ${overdue.length > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 border border-amber-300">+${overdue.length}</span>` : ''}
-                </div>
-                <div class="flex items-baseline gap-1 mt-1">
-                  <span class="text-2xl font-extrabold text-slate-900">${state.editingDoneToday}</span>
-                  <span class="text-xs text-slate-400 font-medium">/ ${state.editingTargetToday + todayEdit.length}</span>
-                </div>
-                <button onclick="productionTab='editing'; navigate('production')" class="mt-1 text-xs font-semibold ${overdue.length > 0 ? 'text-purple-700' : 'text-forest-800'} hover:underline flex items-center gap-0.5">
-                  ${overdue.length > 0 ? `${overdue.length} PR` : 'Kelola'} <span>&rarr;</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Strip Ringkasan 4 Platform Hari Ini -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Tayang Hari Ini (4 Platform)</h2>
-              <button onclick="navigate('queue')" class="text-xs font-semibold text-forest-800 hover:underline">Antrean Upload &rarr;</button>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              ${PLATFORMS.map(p => `
-                <div class="flex items-center justify-between p-2.5 rounded-xl border ${p.border} ${p.lightBg}">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-full ${p.color} shrink-0"></span>
-                    <span class="text-xs font-semibold ${p.text} truncate">${p.name}</span>
-                  </div>
-                  <span class="text-sm font-extrabold text-slate-900 ml-2">${pCounts[p.id]}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Banner Merah: Radar Winning & Potensial -->
-          <div onclick="openWinningAlertModal()" class="cursor-pointer bg-red-50/90 hover:bg-red-100/80 transition border border-red-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <div class="font-bold text-slate-900 text-sm sm:text-base">Radar Winning &amp; Potensial</div>
-                <div class="text-xs sm:text-sm font-medium text-red-700 truncate">
-                  ${winningAlerts.length > 0
-                    ? `⚠️ ${winningAlerts.length} winning kehabisan footage • Perlu take ulang`
-                    : 'Aman! Semua produk winning memiliki stok footage cukup.'}
-                </div>
-              </div>
-            </div>
-            <span class="text-sm font-bold text-red-800 shrink-0 flex items-center gap-1">
-              Buka <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-
-          <!-- Kartu Produk Nganggur -->
-          <div onclick="openIdleProductsModal()" class="cursor-pointer bg-white hover:bg-slate-50 transition border border-slate-200/80 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <div class="font-bold text-slate-900 text-sm sm:text-base">${idleProducts.length} Produk Nganggur</div>
-                <div class="text-xs sm:text-sm text-slate-500 truncate">Punya stok footage di Drive tapi &gt; 7 hari belum disentuh</div>
-              </div>
-            </div>
-            <span class="text-sm font-semibold text-slate-700 shrink-0 flex items-center gap-1">
-              Lihat <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-
-          <!-- Kartu Tugas Editing Hari Ini & Kotak Kuning PR Tertunggak -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="font-bold text-slate-900 text-base">Tugas Editing Hari Ini</h2>
-              <button onclick="productionTab='editing'; navigate('production')" class="text-xs font-semibold text-purple-700 hover:underline">Kelola &rarr;</button>
-            </div>
-
-            ${overdue.length > 0 ? `
-              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                  <span class="font-bold text-sm text-slate-900">${overdue.length} PR Tertunggak</span>
-                </div>
-                <button onclick="shiftAllOverduePR()" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-slate-900 text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                  </svg>
-                  Geser Semua
-                </button>
-              </div>
-            ` : ''}
-
-            ${todayEdit.length === 0 ? `
-              <div class="border border-dashed border-slate-200 rounded-xl py-8 px-4 text-center text-sm text-slate-400">
-                Belum ada jadwal editing untuk hari ini.
-              </div>
-            ` : `
-              <div class="space-y-2">
-                ${todayEdit.map(item => {
-                  const prod = getProductById(item.productId);
-                  return `
-                    <div class="border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50">
-                      <div class="min-w-0">
-                        <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(item.titleHook)}</div>
-                        <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                          <span>${escapeHtml(prod.name)}</span>
-                          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${editLevelBadgeClass(prod.editLevel)}">${prod.editLevel}</span>
-                        </div>
-                      </div>
-                      <button onclick="markEditingReady('${item.id}')" class="px-3 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold transition shrink-0">
-                        Siap Upload &rarr;
-                      </button>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-    }
-
-    // ---- HALAMAN 2: BANK PRODUK ----
     function renderProducts() {
-      const filters = ['Semua', 'Winning', 'Potensial', 'Aktif', 'Arsip'];
-      const filtered = state.products.filter(p => {
-        const matchStatus = productFilter === 'Semua' || p.status === productFilter;
-        const matchSearch = !productSearch || p.name.toLowerCase().includes(productSearch.toLowerCase());
-        return matchStatus && matchSearch;
-      });
-
-      return `
-        <div class="space-y-4 animate-slide-up">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+      const list = state.products.filter(p => state.productFilter === 'ALL' || p.status === state.productFilter);
+      const el = document.getElementById('products-list');
+      if (list.length === 0) {
+        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada produk.</div>`;
+        return;
+      }
+      el.innerHTML = list.map(p => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <h1 class="text-xl font-extrabold text-slate-900">Bank Produk</h1>
-              <p class="text-xs text-slate-500">Kelola stok footage, tingkat edit, link afiliasi &amp; caption cepat.</p>
-            </div>
-            <button onclick="openAddProductModal()" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-              Tambah Produk
-            </button>
-          </div>
-
-          <!-- Search & Filter -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-sm space-y-3">
-            <div class="relative">
-              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
-              </svg>
-              <input
-                type="text"
-                value="${escapeHtml(productSearch)}"
-                oninput="productSearch = this.value; renderPage();"
-                placeholder="Cari nama produk..."
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-forest-800/30 focus:border-forest-800"
-              />
-            </div>
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              ${filters.map(f => {
-                const count = f === 'Semua' ? state.products.length : state.products.filter(p => p.status === f).length;
-                const active = productFilter === f;
-                return `
-                  <button onclick="productFilter='${f}'; renderPage();" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition ${active ? 'bg-forest-900 text-white border-forest-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                    ${f} <span class="opacity-75 ml-0.5">${count}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Grid Kartu Produk -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            ${filtered.length === 0 ? `
-              <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
-                Tidak ada produk yang cocok dengan filter/pencarian.
+              <div class="text-sm font-bold text-slate-900">${p.name}</div>
+              <div class="flex gap-1.5 mt-1">
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-800">${p.status}</span>
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-slate-100 text-slate-600">${p.edit_level}</span>
               </div>
-            ` : filtered.map(p => {
-              const daysIdle = daysBetween(p.lastActivityDate, TODAY_STR);
-              const isIdle = p.status !== 'Arsip' && p.rawFootage > 0 && daysIdle > 7;
-              const isCritical = p.status === 'Winning' && p.rawFootage <= 1;
-
-              return `
-                <div class="bg-white rounded-2xl border ${isCritical ? 'border-red-200' : 'border-slate-200/80'} p-4 shadow-sm flex flex-col justify-between gap-3">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${escapeHtml(p.name)}</h3>
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${statusBadgeClass(p.status)}">${p.status}</span>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2 mt-2">
-                      <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${editLevelBadgeClass(p.editLevel)}">Edit: ${p.editLevel}</span>
-                      ${isCritical ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-50 text-red-700">Stok Menipis</span>` : ''}
-                      ${isIdle ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">Nganggur ${daysIdle} hr</span>` : ''}
-                    </div>
-                  </div>
-
-                  <!-- Stok Raw & Quick Copy -->
-                  <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-2">
-                      <span class="text-xs text-slate-500 font-medium">Raw Drive:</span>
-                      <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
-                        <button onclick="updateRawStock('${p.id}', -1)" class="px-2 py-1 text-slate-600 hover:bg-slate-200 font-bold text-xs transition">-</button>
-                        <span class="px-2.5 py-1 text-xs font-bold text-slate-900 min-w-[26px] text-center">${p.rawFootage}</span>
-                        <button onclick="updateRawStock('${p.id}', 1)" class="px-2 py-1 text-slate-600 hover:bg-slate-200 font-bold text-xs transition">+</button>
-                      </div>
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                      <button onclick="copyText('${escapeHtml(p.affiliateLink).replace(/'/g, "\\'")}', 'Link afiliasi')" class="px-2.5 py-1.5 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-900 text-xs font-semibold flex items-center gap-1 transition border border-emerald-200">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
-                        Link
-                      </button>
-                      <button onclick="copyText('${escapeHtml(p.caption).replace(/'/g, "\\'")}', 'Caption')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1 transition border border-slate-200">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                        Cap
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+              <button onclick="changeRaw('${p.id}', ${Math.max(0, p.raw_footage_count - 1)})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">-</button>
+              <span class="w-6 text-center text-xs font-bold">${p.raw_footage_count}</span>
+              <button onclick="changeRaw('${p.id}', ${p.raw_footage_count + 1})" class="w-6 h-6 bg-white rounded text-xs font-bold shadow-sm">+</button>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-3 pt-2.5 border-t border-slate-100">
+            <button onclick="copyText(${JSON.stringify(p.affiliate_link || '')}, 'Link disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">🔗 Link</button>
+            <button onclick="copyText(${JSON.stringify(p.caption_template || '')}, 'Caption disalin')" class="flex-1 py-1.5 text-xs font-semibold bg-slate-50 text-slate-700 rounded-lg border border-slate-200">📋 Cap</button>
           </div>
         </div>
-      `;
+      `).join('');
     }
 
-    // ---- HALAMAN 3: SHOOTING & EDITING ----
-    function renderProduction() {
-      const shootingList = state.contents.filter(c => c.stage === 'Shooting');
-      const editingList = state.contents.filter(c => c.stage === 'Editing').sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    function renderPipeline() {
+      const prodMap = Object.fromEntries(state.products.map(p => [p.id, p.name]));
+      const shoot = state.contents.filter(c => c.stage === 'Shooting');
+      const edit = state.contents.filter(c => c.stage === 'Editing');
 
-      return `
-        <div class="space-y-4 animate-slide-up">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-extrabold text-slate-900">Shooting &amp; Editing</h1>
-              <p class="text-xs text-slate-500">Alur dari take raw footage sampai video siap masuk antrean upload.</p>
+      document.getElementById('shooting-list').innerHTML = shoot.length === 0
+        ? `<div class="p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-400 text-center">Tidak ada jadwal shooting.</div>`
+        : shoot.map(c => `
+          <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 truncate">${c.title_hook}</div>
+              <div class="text-[11px] text-slate-500">${prodMap[c.product_id] || '-'}</div>
             </div>
-            <button onclick="openAddContentModal()" class="px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-              Tambah Ide/Take
-            </button>
+            <button onclick="updateStage('${c.id}', 'Editing', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">Selesai Take</button>
           </div>
+        `).join('');
 
-          <!-- Switch Tabs -->
-          <div class="bg-white p-1.5 rounded-xl border border-slate-200 inline-flex w-full sm:w-auto">
-            <button onclick="productionTab='shooting'; renderPage();" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition ${productionTab === 'shooting' ? 'bg-forest-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
-              Shooting Take (${shootingList.length})
-            </button>
-            <button onclick="productionTab='editing'; renderPage();" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold transition ${productionTab === 'editing' ? 'bg-forest-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">
-              Tugas Editing (${editingList.length})
-            </button>
+      document.getElementById('editing-list').innerHTML = edit.length === 0
+        ? `<div class="p-4 bg-white rounded-xl border border-slate-200 text-xs text-slate-400 text-center">Tidak ada tugas editing.</div>`
+        : edit.map(c => `
+          <div class="bg-white rounded-xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-800 truncate">${c.title_hook}</div>
+              <div class="text-[11px] text-slate-500">${prodMap[c.product_id] || '-'} · Due: ${c.due_date}</div>
+            </div>
+            <button onclick="updateStage('${c.id}', 'Ready', '${c.product_id}')" class="shrink-0 px-2.5 py-1.5 bg-emerald-800 text-white text-xs font-semibold rounded-lg">Siap Upload</button>
           </div>
-
-          ${productionTab === 'shooting' ? `
-            <div class="space-y-3">
-              ${shootingList.length === 0 ? `
-                <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
-                  Belum ada daftar shooting take. Tambahkan ide baru!
-                </div>
-              ` : shootingList.map(item => {
-                const prod = getProductById(item.productId);
-                return `
-                  <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(item.titleHook)}</div>
-                      <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
-                        <span class="font-medium text-slate-700">${escapeHtml(prod.name)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadgeClass(prod.status)}">${prod.status}</span>
-                        <span>Jadwal: ${item.dueDate}</span>
-                      </div>
-                    </div>
-                    <button onclick="completeShooting('${item.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm shrink-0">
-                      ✓ Selesai Take
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          ` : `
-            <div class="space-y-3">
-              ${getOverdueEditing().length > 0 ? `
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs sm:text-sm font-bold text-amber-900">Ada ${getOverdueEditing().length} tugas editing tertunggak dari hari sebelumnya.</span>
-                  <button onclick="shiftAllOverduePR()" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-slate-900 text-xs font-bold transition">
-                    Geser Semua ke Hari Ini
-                  </button>
-                </div>
-              ` : ''}
-
-              ${editingList.length === 0 ? `
-                <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
-                  Semua tugas editing selesai! Tidak ada antrean.
-                </div>
-              ` : editingList.map(item => {
-                const prod = getProductById(item.productId);
-                const isOverdue = item.dueDate < TODAY_STR;
-                return `
-                  <div class="bg-white rounded-2xl border ${isOverdue ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200/80'} p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(item.titleHook)}</span>
-                        ${isOverdue ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">PR</span>` : ''}
-                      </div>
-                      <div class="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-2">
-                        <span class="font-medium text-slate-700">${escapeHtml(prod.name)}</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${editLevelBadgeClass(prod.editLevel)}">${prod.editLevel}</span>
-                        <span>Tenggat: ${item.dueDate}</span>
-                      </div>
-                    </div>
-                    <button onclick="markEditingReady('${item.id}')" class="px-3.5 py-2 rounded-xl bg-forest-900 hover:bg-forest-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm shrink-0">
-                      Tandai Siap Upload &rarr;
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          `}
-        </div>
-      `;
+        `).join('');
     }
 
-    // ---- HALAMAN 4: ANTREAN UPLOAD (ZERO-FRICTION 4 PLATFORM) ----
     function renderQueue() {
-      const queue = getReadyQueue();
-
-      return `
-        <div class="space-y-4 animate-slide-up">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h1 class="text-xl font-extrabold text-slate-900">Antrean Upload</h1>
-              <p class="text-xs text-slate-500">Salin link/caption, lalu ketuk chip platform untuk menandai status <b>Tayang</b>.</p>
-            </div>
-            <div class="px-3 py-1.5 rounded-full bg-forest-50 border border-emerald-200 text-forest-900 text-xs font-bold">
-              ${queue.length} Video Siap
-            </div>
-          </div>
-
-          <div class="space-y-3.5">
-            ${queue.length === 0 ? `
-              <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-400">
-                Belum ada video siap upload. Selesaikan tugas editing terlebih dahulu.
-              </div>
-            ` : queue.map(item => {
-              const prod = getProductById(item.productId);
-              const postedCount = PLATFORMS.filter(p => item.platforms?.[p.id] === 'posted').length;
-
-              return `
-                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3.5">
-                  <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                      <h3 class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(item.titleHook)}</h3>
-                      <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(prod.name)}</p>
-                    </div>
-                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${postedCount === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
-                      ${postedCount}/4 Tayang
-                    </span>
-                  </div>
-
-                  <!-- Quick Toolkit Buttons -->
-                  <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="copyText('${escapeHtml(prod.affiliateLink).replace(/'/g, "\\'")}', 'Link afiliasi')" class="px-3 py-1.5 rounded-lg bg-forest-50 hover:bg-forest-100 text-forest-900 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
-                      Salin Link
-                    </button>
-                    <button onclick="copyText('${escapeHtml(prod.caption).replace(/'/g, "\\'")}', 'Caption')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                      Salin Caption
-                    </button>
-                    <button onclick="showToast('Membuka folder Google Drive untuk video ini (Simulasi)...')" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                      Buka Video (Drive)
-                    </button>
-                  </div>
-
-                  <!-- 4 Platform Chips -->
-                  <div class="pt-3 border-t border-slate-100">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Status Distribusi Platform</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      ${PLATFORMS.map(p => {
-                        const isPosted = item.platforms?.[p.id] === 'posted';
-                        return `
-                          <button onclick="togglePlatformStatus('${item.id}', '${p.id}')" class="px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center justify-between gap-1 ${isPosted ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                            <span>${p.name}</span>
-                            <span class="text-[10px] ${isPosted ? 'text-emerald-100' : 'text-slate-400'}">${isPosted ? '✓ Tayang' : 'Queued'}</span>
-                          </button>
-                        `;
-                      }).join('')}
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    // ---- HALAMAN 5: LAPORAN (TAKE VS UPLOAD) ----
-    function renderReports() {
-      const pCounts = getPlatformCounts();
-      const totalUploaded = getTotalUploadedToday();
-      const maxPlatform = Math.max(1, ...Object.values(pCounts));
-      const totalTakes = state.historyTakes + state.shootingDoneToday;
-      const ratio = totalTakes > 0 ? Math.round((totalUploaded / totalTakes) * 100) : 0;
-
-      return `
-        <div class="space-y-4 animate-slide-up">
-          <div>
-            <h1 class="text-xl font-extrabold text-slate-900">Laporan (Take vs Upload)</h1>
-            <p class="text-xs text-slate-500">Ringkasan rasio produksi solo dan performa distribusi di 4 platform fokus.</p>
-          </div>
-
-          <!-- KPI Cards -->
-          <div class="grid grid-cols-3 gap-3">
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-              <div class="text-[11px] font-bold uppercase text-slate-400">Total Take</div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalTakes}</div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-              <div class="text-[11px] font-bold uppercase text-slate-400">Total Tayang</div>
-              <div class="text-2xl font-extrabold text-forest-800 mt-1">${totalUploaded}</div>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
-              <div class="text-[11px] font-bold uppercase text-slate-400">Rasio Konversi</div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1">${ratio}%</div>
-            </div>
-          </div>
-
-          <!-- Grafik Perbandingan Take vs Upload -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
-            <h2 class="font-bold text-slate-900 text-sm sm:text-base">Perbandingan Take vs Upload Hari Ini</h2>
-            <div class="space-y-3">
-              <div>
-                <div class="flex justify-between text-xs font-semibold mb-1">
-                  <span class="text-slate-600">Video Di-Take (Produksi)</span>
-                  <span class="text-slate-900">${totalTakes} video</span>
-                </div>
-                <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full bg-slate-700 rounded-full transition-all duration-500" style="width: 100%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-xs font-semibold mb-1">
-                  <span class="text-slate-600">Video Tayang (Akumulasi 4 Platform)</span>
-                  <span class="text-forest-800">${totalUploaded} postingan</span>
-                </div>
-                <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full bg-forest-900 rounded-full transition-all duration-500" style="width: ${Math.min(100, Math.round((totalUploaded / Math.max(1, totalTakes)) * 100))}%"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Breakdown 4 Platform -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
-            <h2 class="font-bold text-slate-900 text-sm sm:text-base">Breakdown Tayang Per Platform</h2>
-            <div class="space-y-3.5">
-              ${PLATFORMS.map(p => {
-                const val = pCounts[p.id];
-                const w = Math.round((val / maxPlatform) * 100);
-                return `
-                  <div>
-                    <div class="flex justify-between text-xs font-semibold mb-1.5">
-                      <span class="flex items-center gap-2 ${p.text}">
-                        <span class="w-2.5 h-2.5 rounded-full ${p.color}"></span>
-                        ${p.name}
-                      </span>
-                      <span class="text-slate-900">${val} video</span>
-                    </div>
-                    <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div class="h-full ${p.color} rounded-full transition-all duration-500" style="width: ${val === 0 ? 4 : w}%"></div>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    // =========================================================
-    // 5. AKSI INTERAKTIF & MODAL
-    // =========================================================
-    function openEditTargetModal() {
-      openModal(`
-        <div class="p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-lg text-slate-900">Ubah Target Upload Harian</h3>
-            <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Target Postingan Hari Ini (Akumulasi 4 Platform)</label>
-            <input id="input-target-daily" type="number" min="1" max="200" value="${state.dailyTarget}" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-base font-bold focus:outline-none focus:ring-2 focus:ring-forest-800/30 focus:border-forest-800" />
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-            <button onclick="saveDailyTarget()" class="px-4 py-2 rounded-xl bg-forest-900 text-white text-sm font-semibold hover:bg-forest-800">Simpan</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function saveDailyTarget() {
-      const val = parseInt(document.getElementById('input-target-daily').value, 10);
-      if (isNaN(val) || val < 1) {
-        showToast('Masukkan angka target minimal 1.', 'error');
+      const prodMap = Object.fromEntries(state.products.map(p => [p.id, p]));
+      const ready = state.contents.filter(c => c.stage === 'Ready');
+      const el = document.getElementById('queue-list');
+      if (ready.length === 0) {
+        el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Belum ada video di antrean upload.</div>`;
         return;
       }
-      state.dailyTarget = val;
-      saveState();
-      closeModal();
-      renderPage();
-      showToast(`Target upload harian diubah menjadi ${val}.`, 'success');
-    }
+      el.innerHTML = ready.map(c => {
+        const prod = prodMap[c.product_id] || {};
+        const postChips = PLATFORMS.map(pl => {
+          const post = state.posts.find(p => p.content_id === c.id && p.platform === pl.key);
+          const isPosted = post && post.status === 'Posted';
+          return `<button onclick="togglePost('${c.id}', '${pl.key}', '${isPosted ? 'Queued' : 'Posted'}')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold border ${isPosted ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200'}">${isPosted ? '✓ ' : ''}${pl.label}</button>`;
+        }).join('');
 
-    function shiftAllOverduePR() {
-      let count = 0;
-      state.contents.forEach(c => {
-        if (c.stage === 'Editing' && c.dueDate < TODAY_STR) {
-          c.dueDate = TODAY_STR;
-          count++;
-        }
-      });
-      saveState();
-      renderPage();
-      showToast(`${count} PR tertunggak berhasil digeser ke jadwal hari ini!`, 'success');
-    }
-
-    function updateRawStock(productId, delta) {
-      const prod = state.products.find(p => p.id === productId);
-      if (!prod) return;
-      prod.rawFootage = Math.max(0, prod.rawFootage + delta);
-      if (delta > 0) prod.lastActivityDate = TODAY_STR;
-      saveState();
-      renderPage();
-    }
-
-    function completeShooting(contentId) {
-      const item = state.contents.find(c => c.id === contentId);
-      if (!item) return;
-      item.stage = 'Editing';
-      item.dueDate = TODAY_STR;
-      state.shootingDoneToday += 1;
-
-      const prod = state.products.find(p => p.id === item.productId);
-      if (prod) {
-        prod.lastActivityDate = TODAY_STR;
-        prod.rawFootage = Math.max(0, prod.rawFootage + 1);
-      }
-      saveState();
-      renderPage();
-      showToast('Take selesai! Tugas dipindahkan ke Editing.', 'success');
-    }
-
-    function markEditingReady(contentId) {
-      const item = state.contents.find(c => c.id === contentId);
-      if (!item) return;
-      item.stage = 'Ready';
-      item.dueDate = TODAY_STR;
-      item.platforms = { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' };
-      state.editingDoneToday += 1;
-      saveState();
-      renderPage();
-      showToast('Video siap upload! Ditambahkan ke Antrean 4 Platform.', 'success');
-    }
-
-    function togglePlatformStatus(contentId, platformId) {
-      const item = state.contents.find(c => c.id === contentId);
-      if (!item) return;
-      const current = item.platforms[platformId];
-      item.platforms[platformId] = current === 'posted' ? 'queued' : 'posted';
-      saveState();
-      renderPage();
-
-      const pName = PLATFORMS.find(p => p.id === platformId)?.name || platformId;
-      if (item.platforms[platformId] === 'posted') {
-        showToast(`${pName} ditandai Tayang! Dashboard ter-update.`, 'success');
-      } else {
-        showToast(`${pName} dikembalikan ke status Queued.`);
-      }
-    }
-
-    function openWinningAlertModal() {
-      const list = getWinningAlerts();
-      openModal(`
-        <div class="p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-lg text-slate-900">Radar Winning &amp; Potensial</h3>
-            <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
-          </div>
-          ${list.length === 0 ? `
-            <p class="text-sm text-emerald-700 bg-emerald-50 p-4 rounded-xl">Semua produk Winning memiliki stok raw footage aman.</p>
-          ` : `
-            <div class="space-y-2.5">
-              ${list.map(p => `
-                <div class="border border-red-200 bg-red-50/50 rounded-xl p-3 flex items-center justify-between gap-3">
-                  <div>
-                    <div class="font-bold text-sm text-slate-900">${escapeHtml(p.name)}</div>
-                    <div class="text-xs text-red-700">Sisa stok raw: <b>${p.rawFootage}</b> file</div>
-                  </div>
-                  <button onclick="quickScheduleTake('${p.id}')" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0 transition">
-                    + Jadwalkan Take
-                  </button>
-                </div>
-              `).join('')}
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-900 truncate">${c.title_hook}</div>
+                <div class="text-xs text-slate-500">${prod.name || '-'}</div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="copyText(${JSON.stringify(prod.affiliate_link || '')}, 'Link disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Link</button>
+                <button onclick="copyText(${JSON.stringify(prod.caption_template || '')}, 'Caption disalin')" class="px-2 py-1 text-[11px] font-semibold bg-slate-100 rounded-md">Cap</button>
+              </div>
             </div>
-          `}
-        </div>
-      `);
+            <div class="grid grid-cols-4 gap-1.5">${postChips}</div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function openIdleProductsModal() {
-      const list = getIdleProducts();
-      openModal(`
-        <div class="p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-lg text-slate-900">Produk Nganggur (&gt; 7 Hari)</h3>
-            <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
-          </div>
-          ${list.length === 0 ? `
-            <p class="text-sm text-slate-500 bg-slate-50 p-4 rounded-xl">Tidak ada produk nganggur saat ini.</p>
-          ` : `
-            <div class="space-y-2.5">
-              ${list.map(p => `
-                <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
-                  <div>
-                    <div class="font-bold text-sm text-slate-900">${escapeHtml(p.name)}</div>
-                    <div class="text-xs text-slate-500">Stok Drive: ${p.rawFootage} • Nganggur ${daysBetween(p.lastActivityDate, TODAY_STR)} hari</div>
-                  </div>
-                  <button onclick="quickScheduleTake('${p.id}')" class="px-3 py-1.5 rounded-lg bg-forest-900 hover:bg-forest-800 text-white text-xs font-semibold shrink-0 transition">
-                    + Edit/Take
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          `}
-        </div>
-      `);
+    // Actions
+    async function promptEditTarget() {
+      const val = prompt('Masukkan target upload harian baru:', state.targetUpload);
+      const num = parseInt(val, 10);
+      if (!num || num <= 0) return;
+      const { error } = await db.from('daily_settings').upsert({ date: todayStr(), target_upload: num });
+      if (error) return showToast('Gagal: ' + error.message);
+      showToast('Target diperbarui');
+      loadAllData();
     }
 
-    function quickScheduleTake(productId) {
-      const prod = getProductById(productId);
-      state.contents.unshift({
-        id: 'c' + Date.now(),
-        productId,
-        titleHook: `Take ulang / variasi hook baru: ${prod.name}`,
-        stage: 'Shooting',
-        dueDate: TODAY_STR,
-        driveUrl: 'https://drive.google.com/drive/folders/new-take',
-        platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' }
-      });
-      if (prod && state.products.find(p => p.id === productId)) {
-        state.products.find(p => p.id === productId).lastActivityDate = TODAY_STR;
-      }
-      saveState();
-      closeModal();
-      productionTab = 'shooting';
-      navigate('production');
-      showToast('Produk berhasil dijadwalkan ke Shooting Take!', 'success');
+    async function shiftOverdueTasks() {
+      const today = todayStr();
+      const { error } = await db.from('content_items')
+        .update({ due_date: today })
+        .eq('stage', 'Editing')
+        .lt('due_date', today);
+      if (error) return showToast('Gagal: ' + error.message);
+      showToast('Semua PR digeser ke hari ini');
+      loadAllData();
     }
 
-    function openAddProductModal() {
-      openModal(`
-        <div class="p-5 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-lg text-slate-900">Tambah Produk Baru</h3>
-            <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Produk *</label>
-            <input id="p-name" type="text" placeholder="Contoh: Kipas Mini Portable Turbo" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
-              <select id="p-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                <option value="Winning">Winning</option>
-                <option value="Potensial">Potensial</option>
-                <option value="Aktif" selected>Aktif</option>
-                <option value="Arsip">Arsip</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tingkat Edit</label>
-              <select id="p-edit" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-                <option value="Ringan">Ringan</option>
-                <option value="Standar" selected>Standar</option>
-                <option value="Detail">Detail</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Stok Raw Footage</label>
-              <input id="p-raw" type="number" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Link Afiliasi</label>
-              <input id="p-link" type="text" placeholder="https://s.shopee.co.id/..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Template Caption</label>
-            <textarea id="p-caption" rows="2" placeholder="Tulis caption & hashtag..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">Batal</button>
-            <button onclick="saveNewProduct()" class="px-4 py-2 rounded-xl bg-forest-900 text-white text-sm font-semibold hover:bg-forest-800">Simpan Produk</button>
-          </div>
-        </div>
-      `);
+    async function changeRaw(id, count) {
+      const { error } = await db.from('products')
+        .update({ raw_footage_count: count, last_activity_date: todayStr() })
+        .eq('id', id);
+      if (error) return showToast('Gagal: ' + error.message);
+      loadAllData();
     }
 
-    function saveNewProduct() {
+    async function updateStage(contentId, stage, productId) {
+      const { error } = await db.from('content_items')
+        .update({ stage, due_date: todayStr() })
+        .eq('id', contentId);
+      if (error) return showToast('Gagal: ' + error.message);
+      await db.from('products').update({ last_activity_date: todayStr() }).eq('id', productId);
+      showToast('Status dipindah ke ' + stage);
+      loadAllData();
+    }
+
+    async function togglePost(contentId, platform, nextStatus) {
+      const payload = {
+        content_id: contentId,
+        platform,
+        status: nextStatus,
+        posted_at: nextStatus === 'Posted' ? new Date().toISOString() : null
+      };
+      const { error } = await db.from('platform_posts').upsert(payload, { onConflict: 'content_id,platform' });
+      if (error) return showToast('Gagal: ' + error.message);
+      showToast(nextStatus === 'Posted' ? `${platform} ditandai Tayang` : `${platform} dikembalikan ke Antrean`);
+      loadAllData();
+    }
+
+    async function saveProduct() {
       const name = document.getElementById('p-name').value.trim();
-      if (!name) {
-        showToast('Nama produk wajib diisi.', 'error');
-        return;
-      }
-      state.products.unshift({
-        id: 'p' + Date.now(),
+      if (!name) return showToast('Nama produk wajib diisi');
+      const { error } = await db.from('products').insert({
         name,
         status: document.getElementById('p-status').value,
-        editLevel: document.getElementById('p-edit').value,
-        rawFootage: Math.max(0, parseInt(document.getElementById('p-raw').value, 10) || 0),
-        affiliateLink: document.getElementById('p-link').value.trim() || 'https://s.shopee.co.id/demo',
-        caption: document.getElementById('p-caption').value.trim() || 'Cek produk ini di keranjang ya!',
-        lastActivityDate: TODAY_STR
+        edit_level: document.getElementById('p-edit').value,
+        affiliate_link: document.getElementById('p-link').value.trim(),
+        caption_template: document.getElementById('p-cap').value.trim(),
+        raw_footage_count: parseInt(document.getElementById('p-raw').value, 10) || 0,
+        last_activity_date: todayStr()
       });
-      saveState();
-      closeModal();
-      renderPage();
-      showToast('Produk baru berhasil ditambahkan!', 'success');
+      if (error) return showToast('Gagal: ' + error.message);
+      closeModal('modal-product');
+      document.getElementById('p-name').value = '';
+      showToast('Produk ditambahkan');
+      loadAllData();
     }
 
-    function openAddContentModal() {
-      openModal(`
-        <div class="p-5 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-lg text-slate-900">Tambah Ide / Shooting Take</h3>
-            <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Produk</label>
-            <select id="c-product" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              ${state.products.filter(p => p.status !== 'Arsip').map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${p.status})</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Judul / Hook Video *</label>
-            <input id="c-hook" type="text" placeholder="Contoh: Nyesel baru tau alat sepraktis ini!" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Mulai dari Tahap</label>
-            <select id="c-stage" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="Shooting">Shooting Take</option>
-              <option value="Editing">Tugas Editing</option>
-            </select>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600">Batal</button>
-            <button onclick="saveNewContent()" class="px-4 py-2 rounded-xl bg-forest-900 text-white text-sm font-semibold hover:bg-forest-800">Tambahkan</button>
-          </div>
-        </div>
-      `);
-    }
-
-    function saveNewContent() {
-      const hook = document.getElementById('c-hook').value.trim();
-      if (!hook) {
-        showToast('Judul / hook video wajib diisi.', 'error');
-        return;
-      }
-      const stage = document.getElementById('c-stage').value;
-      state.contents.unshift({
-        id: 'c' + Date.now(),
-        productId: document.getElementById('c-product').value,
-        titleHook: hook,
-        stage,
-        dueDate: TODAY_STR,
-        driveUrl: 'https://drive.google.com/drive/folders/demo-new',
-        platforms: { yt: 'queued', shopee: 'queued', tiktok: 'queued', reels: 'queued' }
+    async function saveContent() {
+      const product_id = document.getElementById('c-product').value;
+      const title_hook = document.getElementById('c-hook').value.trim();
+      if (!product_id || !title_hook) return showToast('Produk dan judul wajib diisi');
+      const { error } = await db.from('content_items').insert({
+        product_id,
+        title_hook,
+        stage: document.getElementById('c-stage').value,
+        final_drive_url: document.getElementById('c-drive').value.trim(),
+        due_date: todayStr()
       });
-      saveState();
-      closeModal();
-      productionTab = stage === 'Shooting' ? 'shooting' : 'editing';
-      navigate('production');
-      showToast(`Item berhasil ditambahkan ke ${stage}.`, 'success');
+      if (error) return showToast('Gagal: ' + error.message);
+      closeModal('modal-content');
+      document.getElementById('c-hook').value = '';
+      showToast('Konten ditambahkan');
+      loadAllData();
     }
 
-    // Inisialisasi saat halaman dimuat
-    window.onload = () => {
-      renderPage();
-    };
+    // UI Helpers
+    function switchTab(tab) {
+      ['home', 'products', 'pipeline', 'queue'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-emerald-800', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+    }
+
+    function setProductFilter(f) {
+      state.productFilter = f;
+      document.querySelectorAll('.prod-filter').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = `prod-filter px-3 py-1 text-xs font-semibold rounded-full ${active ? 'bg-emerald-800 text-white' : 'bg-white text-slate-600 border border-slate-200'}`;
+      });
+      renderProducts();
+    }
+
+    function openProductModal() { document.getElementById('modal-product').classList.remove('hidden'); }
+    function openContentModal() {
+      const sel = document.getElementById('c-product');
+      if (state.products.length === 0) return showToast('Tambahkan produk dulu di Bank Produk');
+      sel.innerHTML = state.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      document.getElementById('modal-content').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function copyText(text, msg) {
+      if (!text) return showToast('Belum ada data untuk disalin');
+      navigator.clipboard.writeText(text).then(() => showToast(msg));
+    }
+
+    formatHeaderDate();
+    loadAllData();
   </script>
 </body>
 </html>
